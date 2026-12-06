@@ -71,5 +71,6 @@ public class OutlineRendererFeature : ScriptableRendererFeature
 
     protected override void Dispose(bool disposing)
     {
+        m_Pass?.Dispose();
     }
 }
