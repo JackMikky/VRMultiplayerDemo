@@ -79,6 +79,7 @@ MonoBehaviour:
   cachedIdleAnimationHashes: 
   currentWaypointStayDuration: 0
   mark: {fileID: 7527191402830276977}
+  suspectMark: {fileID: 0}
   currentEquipment: {fileID: 0}
   maxHealth: 100
   onDead:
@@ -94,6 +95,7 @@ MonoBehaviour:
   CitizenType: 1
   stayingAnimationCount: 11
   panicAnimationCount: 2
+  panicDuration: 10
   minIdleInterval: 2
   maxIdleInterval: 6
   minVisitDuration: 40

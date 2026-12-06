@@ -86,11 +86,17 @@ public class OutlineRenderPass : ScriptableRenderPass
             return;
         }
 
+        RTHandle cameraColor = renderingData.cameraData.renderer.cameraColorTargetHandle;
+        if (cameraColor == null || cameraColor.rt == null || m_FinalHandle?.rt == null)
+        {
+            return;
+        }
+
         CommandBuffer cmd = CommandBufferPool.Get(ProfilerTag);
 
         RenderOutline(cmd, m_OutlineMaterial, m_OutlineColor, m_OutlineWidth, m_BlurIterations, m_BlurSpread,
             OutlineObjects, m_OutlineColorHandle, m_BlurHandle, m_BlurTempHandle,
-            renderingData.cameraData.renderer.cameraColorTargetHandle, m_FinalHandle);
+            cameraColor, m_FinalHandle);
 
         context.ExecuteCommandBuffer(cmd);
         CommandBufferPool.Release(cmd);

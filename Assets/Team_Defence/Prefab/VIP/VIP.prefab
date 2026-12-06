@@ -102,6 +102,7 @@ MonoBehaviour:
   cachedIdleAnimationHashes: 
   currentWaypointStayDuration: 0
   mark: {fileID: 5907481553323399858}
+  suspectMark: {fileID: 0}
   currentEquipment: {fileID: 0}
   maxHealth: 100
   onDead:

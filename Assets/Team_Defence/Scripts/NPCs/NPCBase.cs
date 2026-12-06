@@ -52,6 +52,9 @@ public abstract class NPCBase : MonoBehaviour, IDamageable
     [Header("Visual Feedback")]
     [SerializeField] private GameObject mark;
 
+    [Tooltip("Marker shown while the player suspects this NPC. Independent from 'mark', which the Interacted states toggle.")]
+    [SerializeField] private GameObject suspectMark;
+
     [Space(10)]
     [Header("Equipment")]
     [SerializeField] protected ItemObject currentEquipment;
@@ -233,6 +236,45 @@ public abstract class NPCBase : MonoBehaviour, IDamageable
     public void ShowMark(bool show)
     {
         if (mark != null) mark.SetActive(show);
+    }
+
+    public bool IsSuspectMarked { get; private set; }
+
+    public void SetSuspectMarked(bool marked)
+    {
+        IsSuspectMarked = marked;
+
+        if (suspectMark == null && marked)
+        {
+            SpawnSuspectMark();
+        }
+
+        if (suspectMark != null) suspectMark.SetActive(marked);
+    }
+
+    private void SpawnSuspectMark()
+    {
+        SuspectMarkManager manager = SuspectMarkManager.Instance;
+        if (manager == null || manager.MarkPrefab == null) return;
+
+        Renderer[] renderers = GetComponentsInChildren<Renderer>();
+        Bounds bounds = new Bounds(transform.position, Vector3.zero);
+        bool hasBounds = false;
+        for (int i = 0; i < renderers.Length; i++)
+        {
+            if (!hasBounds)
+            {
+                bounds = renderers[i].bounds;
+                hasBounds = true;
+            }
+            else
+            {
+                bounds.Encapsulate(renderers[i].bounds);
+            }
+        }
+
+        Vector3 worldPos = new Vector3(transform.position.x, bounds.max.y + manager.MarkHeightOffset, transform.position.z);
+        suspectMark = Instantiate(manager.MarkPrefab, worldPos, Quaternion.identity, transform);
     }
 
     public virtual void TakeDamage(float amount, GameObject attacker)
