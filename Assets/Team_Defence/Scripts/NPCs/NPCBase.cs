@@ -233,6 +233,13 @@ public abstract class NPCBase : MonoBehaviour, IDamageable
     {
     }
 
+    public bool IsArrested { get; private set; }
+
+    public virtual void OnArrested()
+    {
+        IsArrested = true;
+    }
+
     public void ShowMark(bool show)
     {
         if (mark != null) mark.SetActive(show);
