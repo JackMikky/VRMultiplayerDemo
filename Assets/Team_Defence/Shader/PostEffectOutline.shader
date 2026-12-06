@@ -1,169 +1,141 @@
 Shader "PostEffect/Outline"
 {
-	Properties
-	{
-		_OutlineColor("Outline Color", color) = (1.0, 0, 0, 1.0)
-		_MainTex("Texture", 2D) = "white" {}
-		_BlurSize("Blur Size", float) = 1.0
-		_OutlineWidth("Outline Width", Range(0.1, 10.0)) = 2.0
-		_EdgeThreshold("Edge Threshold", Range(0.001, 0.5)) = 0.05
-	}
-		SubShader
-		{
-			Tags { "RenderType" = "Opaque" }
+    Properties
+    {
+        _OutlineColor("Outline Color", Color) = (1, 0, 0, 1)
+        _OutlineWidth("Outline Width", Range(0.01, 10.0)) = 2.0
+        _EdgeThreshold("Edge Threshold", Range(0.001, 0.5)) = 0.05
+    }
 
-			CGINCLUDE
+    HLSLINCLUDE
+    #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Core.hlsl"
+    #include "Packages/com.unity.render-pipelines.core/Runtime/Utilities/Blit.hlsl"
 
-			#include "UnityCG.cginc"
+    half4 _OutlineColor;
+    float _OutlineWidth;
+    float _EdgeThreshold;
+    float _BlurSize;
 
-			fixed4 _OutlineColor;
-			sampler2D _MainTex;
-			half4 _MainTex_TexelSize;
-			float _BlurSize;
-			float _OutlineWidth;
-			float _EdgeThreshold;
+    TEXTURE2D_X(_BlurTex);
+    TEXTURE2D_X(_OutlineColorTex);
 
-			struct v2f
-			{
-				float4 pos : SV_POSITION;
-				half2 uv[5] : TEXCOORD0;
-			};
+    half4 BlurDir(float2 uv, float2 dir)
+    {
+        float2 offset = dir * _BlitTexture_TexelSize.xy * _BlurSize * _OutlineWidth;
+        half3 sum = SAMPLE_TEXTURE2D_X(_BlitTexture, sampler_LinearClamp, uv).rgb * 0.4026;
+        sum += SAMPLE_TEXTURE2D_X(_BlitTexture, sampler_LinearClamp, uv + offset).rgb * 0.2442;
+        sum += SAMPLE_TEXTURE2D_X(_BlitTexture, sampler_LinearClamp, uv - offset).rgb * 0.2442;
+        sum += SAMPLE_TEXTURE2D_X(_BlitTexture, sampler_LinearClamp, uv + offset * 2.0).rgb * 0.0545;
+        sum += SAMPLE_TEXTURE2D_X(_BlitTexture, sampler_LinearClamp, uv - offset * 2.0).rgb * 0.0545;
+        return half4(sum, 1.0);
+    }
+    ENDHLSL
 
-			v2f vertBlurVertical(appdata_img v)
-			{
-				v2f o;
-				o.pos = UnityObjectToClipPos(v.vertex);
+    SubShader
+    {
+        Tags { "RenderPipeline" = "UniversalPipeline" "RenderType" = "Opaque" }
+        ZTest Always
+        ZWrite Off
+        Cull Off
 
-				half2 uv = v.texcoord;
+        // 0: Mask (used by DrawRenderer, supports XR single pass instanced)
+        Pass
+        {
+            Name "OUTLINE_MASK"
 
-				o.uv[0] = uv;
-				o.uv[1] = uv + float2(0.0, _MainTex_TexelSize.y * 1.0) * _BlurSize * _OutlineWidth;
-				o.uv[2] = uv - float2(0.0, _MainTex_TexelSize.y * 1.0) * _BlurSize * _OutlineWidth;
-				o.uv[3] = uv + float2(0.0, _MainTex_TexelSize.y * 2.0) * _BlurSize * _OutlineWidth;
-				o.uv[4] = uv - float2(0.0, _MainTex_TexelSize.y * 2.0) * _BlurSize * _OutlineWidth;
+            HLSLPROGRAM
+            #pragma vertex vertMask
+            #pragma fragment fragMask
+            #pragma multi_compile_instancing
 
-				return o;
-			}
+            struct MaskAttributes
+            {
+                float4 positionOS : POSITION;
+                UNITY_VERTEX_INPUT_INSTANCE_ID
+            };
 
-			v2f vertBlurHorizontal(appdata_img v)
-			{
-				v2f o;
-				o.pos = UnityObjectToClipPos(v.vertex);
+            struct MaskVaryings
+            {
+                float4 positionCS : SV_POSITION;
+                UNITY_VERTEX_OUTPUT_STEREO
+            };
 
-				half2 uv = v.texcoord;
+            MaskVaryings vertMask(MaskAttributes input)
+            {
+                MaskVaryings output = (MaskVaryings)0;
+                UNITY_SETUP_INSTANCE_ID(input);
+                UNITY_INITIALIZE_VERTEX_OUTPUT_STEREO(output);
+                output.positionCS = TransformObjectToHClip(input.positionOS.xyz);
+                return output;
+            }
 
-				o.uv[0] = uv;
-				o.uv[1] = uv + float2(_MainTex_TexelSize.x * 1.0, 0.0) * _BlurSize * _OutlineWidth;
-				o.uv[2] = uv - float2(_MainTex_TexelSize.x * 1.0, 0.0) * _BlurSize * _OutlineWidth;
-				o.uv[3] = uv + float2(_MainTex_TexelSize.x * 2.0, 0.0) * _BlurSize * _OutlineWidth;
-				o.uv[4] = uv - float2(_MainTex_TexelSize.x * 2.0, 0.0) * _BlurSize * _OutlineWidth;
+            half4 fragMask(MaskVaryings input) : SV_Target
+            {
+                UNITY_SETUP_STEREO_EYE_INDEX_POST_VERTEX(input);
+                return half4(1, 1, 1, 1);
+            }
+            ENDHLSL
+        }
 
-				return o;
-			}
+        // 1: Gaussian blur vertical
+        Pass
+        {
+            Name "GAUSSIAN_BLUR_VERTICAL"
 
-			fixed4 fragBlur(v2f i) : SV_Target
-			{
-				float weight[3] = {0.4026, 0.2442, 0.0545};
-				fixed3 sum = tex2D(_MainTex, i.uv[0]).rgb * weight[0];
+            HLSLPROGRAM
+            #pragma vertex Vert
+            #pragma fragment fragBlurV
 
-				for (int it = 1; it < 3; it++)
-				{
-					sum += tex2D(_MainTex, i.uv[it]).rgb * weight[it];
-					sum += tex2D(_MainTex, i.uv[2 * it]).rgb * weight[it];
-				}
+            half4 fragBlurV(Varyings input) : SV_Target
+            {
+                UNITY_SETUP_STEREO_EYE_INDEX_POST_VERTEX(input);
+                return BlurDir(input.texcoord, float2(0.0, 1.0));
+            }
+            ENDHLSL
+        }
 
-				return fixed4(sum, 1.0);
-			}
+        // 2: Gaussian blur horizontal
+        Pass
+        {
+            Name "GAUSSIAN_BLUR_HORIZONTAL"
 
-			ENDCG
+            HLSLPROGRAM
+            #pragma vertex Vert
+            #pragma fragment fragBlurH
 
-			ZTest Always
-			Cull Off
-			ZWrite Off
+            half4 fragBlurH(Varyings input) : SV_Target
+            {
+                UNITY_SETUP_STEREO_EYE_INDEX_POST_VERTEX(input);
+                return BlurDir(input.texcoord, float2(1.0, 0.0));
+            }
+            ENDHLSL
+        }
 
-			pass
-			{
-				CGPROGRAM
+        // 3: Composite
+        Pass
+        {
+            Name "OUTLINE_COMPOSITE"
 
-				#pragma vertex vert
-				#pragma fragment frag
+            HLSLPROGRAM
+            #pragma vertex Vert
+            #pragma fragment fragOutline
 
-				v2f_img vert(appdata_img v)
-				{
-					v2f_img o;
-					o.pos = UnityObjectToClipPos(v.vertex);
-					o.uv = v.texcoord;
-					return o;
-				}
+            half4 fragOutline(Varyings input) : SV_Target
+            {
+                UNITY_SETUP_STEREO_EYE_INDEX_POST_VERTEX(input);
+                float2 uv = input.texcoord;
 
-				fixed4 frag(v2f_img i) : SV_Target
-				{
-					return fixed4(1, 1, 1, 1);
-				}
+                half4 scene = SAMPLE_TEXTURE2D_X(_BlitTexture, sampler_LinearClamp, uv);
+                half4 blur = SAMPLE_TEXTURE2D_X(_BlurTex, sampler_LinearClamp, uv);
+                half4 mask = SAMPLE_TEXTURE2D_X(_OutlineColorTex, sampler_LinearClamp, uv);
 
-				ENDCG
-			}
+                float diff = length(blur.rgb - mask.rgb);
+                float edge = step(_EdgeThreshold, diff) * step(0.001, blur.r);
 
-			pass
-			{
-				NAME "GAUSSIAN_BLUR_VERTICAL"
-
-				CGPROGRAM
-
-				#pragma vertex vertBlurVertical
-				#pragma fragment fragBlur
-
-				ENDCG
-			}
-
-			pass
-			{
-				NAME "GAUSSIAN_BLUR_HORIZONTAL"
-
-				CGPROGRAM
-
-				#pragma vertex vertBlurHorizontal
-				#pragma fragment fragBlur
-
-				ENDCG
-			}
-
-			Pass
-			{
-				CGPROGRAM
-				#pragma vertex vert
-				#pragma fragment fragOutline
-
-				sampler2D _BlurTex, _OutlineColorTex;
-				half4 _BlurTex_TexelSize, _OutlineColorTex_TexelSize;
-
-				v2f_img vert(appdata_img v)
-				{
-					v2f_img o;
-					o.pos = UnityObjectToClipPos(v.vertex);
-					o.uv = v.texcoord;
-					return o;
-				}
-
-				fixed4 fragOutline(v2f_img i) : SV_Target
-				{
-					fixed4 scene = tex2D(_MainTex, i.uv);
-					fixed4 blur = tex2D(_BlurTex, i.uv);
-					fixed4 outlieColor = tex2D(_OutlineColorTex, i.uv);
-
-					// A larger blur mask indicates closer proximity to the object's edge (the blur value inside the mask is close to 1, whereas the value outside the edge decays due to Gaussian kernel blending, creating a difference from the original mask).
-
-					float diff = length(blur.rgb - outlieColor.rgb);
-					float edge = step(_EdgeThreshold, diff) * step(0.001, blur.r);
-
-					fixed4 final = lerp(scene, _OutlineColor, edge);
-					return final;
-				}
-
-				ENDCG
-			}
-		}
-			FallBack off
+                return lerp(scene, _OutlineColor, edge);
+            }
+            ENDHLSL
+        }
+    }
+    FallBack Off
 }
-
-
