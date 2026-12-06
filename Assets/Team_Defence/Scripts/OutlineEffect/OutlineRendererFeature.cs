@@ -10,7 +10,7 @@ public class OutlineRendererFeature : ScriptableRendererFeature
     {
         public Color outlineColor = Color.red;
 
-        [Range(0.1f, 10.0f)]
+        [Range(0.01f, 10.0f)]
         public float outlineWidth = 2.0f;
 
         [Range(0, 8)]

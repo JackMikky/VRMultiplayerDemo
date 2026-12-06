@@ -3,7 +3,7 @@ Shader "PostEffect/Outline"
     Properties
     {
         _OutlineColor("Outline Color", Color) = (1, 0, 0, 1)
-        _OutlineWidth("Outline Width", Range(0.1, 10.0)) = 2.0
+        _OutlineWidth("Outline Width", Range(0.01, 10.0)) = 2.0
         _EdgeThreshold("Edge Threshold", Range(0.001, 0.5)) = 0.05
     }
 

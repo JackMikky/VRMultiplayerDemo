@@ -164,8 +164,8 @@ MonoBehaviour:
   m_OutlineMaterial: {fileID: 2100000, guid: 1c4ec848374e35b4bb97df0cb834c495, type: 2}
   settings:
     outlineColor: {r: 0.35928023, g: 1, b: 0, a: 1}
-    outlineWidth: 0.25
-    downSampleScale: 2
+    outlineWidth: 0.1
+    downSampleScale: 1
     blurIterations: 1
     blurSpread: 0.6
 --- !u!114 &6414391266177785627
