@@ -11,9 +11,6 @@ public class AssassinInteractedBehavior : ScriptableInteractedBehavior
         npc.LookAtPlayer(player);
 
         if (npc.Anim != null) npc.Anim.SetTrigger(AnimationConstants.Exposed);
-
-        Debug.Log("[GameManager] Game Over! You caught the assassin!");
-        // GameManager.Instance.TriggerVictory();
     }
 
     public override void UpdateBehavior(NPCBase npc)

@@ -292,9 +292,9 @@ public class AssassinNPC : NPCBase
 
     #endregion Helpers exposed for states
 
-    public override void OnInteracted()
+    public override void OnArrested()
     {
-        base.OnInteracted();
+        base.OnArrested();
         ChangeToState(InteractedState, AssassinState.Interacted);
         NPCManager.Instance.UnregisterAssassin(this);
     }

@@ -6,7 +6,9 @@ public enum CitizenState
     Interacted,
     Roaming,
     Leaving,
-    Panic
+    Panic,
+    ItemPicking,
+    ItemPlacing
 }
 
 public enum AssassinState

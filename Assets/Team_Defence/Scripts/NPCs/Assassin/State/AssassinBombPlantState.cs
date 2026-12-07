@@ -3,8 +3,10 @@ using UnityEngine.AI;
 
 public class AssassinBombPlantState : IState
 {
-    private const float NavMeshSampleDistance = 2f;
-    private const float DefaultPlantingDuration = 14.5f;
+    private const float NavMeshSampleDistance = 2.5f;
+    private const float DefaultPlantingDuration = 6.2f;
+    private const float DefaultStandingPlantingDuration = 5.4f;
+    private const float StandingRecoveryDuration = 0.25f;
 
     private readonly AssassinNPC npc;
     private SearchableObject targetSearchableObject;
@@ -84,16 +86,10 @@ public class AssassinBombPlantState : IState
             return;
         }
 
-        if (Time.time >= nextPathUpdateTime && !SetDestinationToTarget())
-        {
-            ReleaseTarget();
-            nextSearchTime = Time.time + npc.BombSearchInterval;
-            return;
-        }
-
         if (HasReachedSearchable())
         {
             npc.Agent.isStopped = true;
+            npc.LookAtTarget(targetSearchableObject.transform);
             npc.ResetMovementAnimationFlags();
             if (npc.Anim != null)
             {
@@ -105,13 +101,17 @@ public class AssassinBombPlantState : IState
                 plantingStartTime = Time.time;
                 if (npc.Anim != null)
                 {
+                    npc.Anim.SetInteger(AnimationConstants.InteractPoseIndex, targetSearchableObject.InteractionPoseIndex);
                     npc.Anim.SetBool(AnimationConstants.IsPlanting, true);
                 }
             }
 
-            float plantingDuration = npc.BombPlantBehavior != null ? npc.BombPlantBehavior.PlantingDuration : DefaultPlantingDuration;
-                        if (Time.time - plantingStartTime >= plantingDuration)
+            float plantingDuration = npc.BombPlantBehavior != null
+                ? npc.BombPlantBehavior.GetPlantingDuration(targetSearchableObject)
+                : (targetSearchableObject.UsesStandingPose ? DefaultStandingPlantingDuration : DefaultPlantingDuration);
+            if (Time.time - plantingStartTime >= plantingDuration)
             {
+                bool usedStandingPose = targetSearchableObject.UsesStandingPose;
                 npc.BombPlantBehavior?.PlantBomb(npc, targetSearchableObject);
                 ReleaseTarget();
 
@@ -121,10 +121,20 @@ public class AssassinBombPlantState : IState
                 }
 
                 hasPlantedBomb = true;
-                standUpEndTime = Time.time + npc.StandUpDuration;
+                float recoveryDuration = usedStandingPose
+                    ? Mathf.Min(npc.StandUpDuration, StandingRecoveryDuration)
+                    : npc.StandUpDuration;
+                standUpEndTime = Time.time + recoveryDuration;
                 return;
             }
 
+            return;
+        }
+
+        if (Time.time >= nextPathUpdateTime && !SetDestinationToTarget())
+        {
+            ReleaseTarget();
+            nextSearchTime = Time.time + npc.BombSearchInterval;
             return;
         }
 
@@ -145,6 +155,7 @@ public class AssassinBombPlantState : IState
         if (npc.Anim != null)
         {
             npc.Anim.SetBool(AnimationConstants.IsPlanting, false);
+            npc.Anim.SetInteger(AnimationConstants.InteractPoseIndex, 0);
         }
 
         if (npc.Agent != null && npc.Agent.enabled)
@@ -196,16 +207,16 @@ public class AssassinBombPlantState : IState
             return false;
         }
 
-        if (!NavMesh.SamplePosition(
-                targetSearchableObject.transform.position,
-                out NavMeshHit navHit,
+        if (!targetSearchableObject.TryGetInteractionNavMeshPosition(
+                npc.transform.position,
+                npc.Agent.areaMask,
                 NavMeshSampleDistance,
-                npc.Agent.areaMask))
+                out Vector3 navPosition))
         {
             return false;
         }
 
-        if (!npc.Agent.SetDestination(navHit.position))
+        if (!npc.Agent.SetDestination(navPosition))
         {
             return false;
         }
@@ -222,14 +233,11 @@ public class AssassinBombPlantState : IState
             return false;
         }
 
-        Vector3 offset = targetSearchableObject.transform.position - npc.transform.position;
-        offset.y = 0f;
-
         float plantDistance = Mathf.Max(npc.BombPlantDistance, npc.Agent.stoppingDistance);
-        return offset.sqrMagnitude <= plantDistance * plantDistance
+        return targetSearchableObject.IsWithinInteractionRange(npc.transform.position, plantDistance)
             || (!npc.Agent.pathPending
                 && npc.Agent.hasPath
-                && npc.Agent.remainingDistance <= plantDistance);
+                && npc.Agent.remainingDistance <= Mathf.Min(plantDistance, 0.35f));
     }
 
     private void ReleaseTarget()

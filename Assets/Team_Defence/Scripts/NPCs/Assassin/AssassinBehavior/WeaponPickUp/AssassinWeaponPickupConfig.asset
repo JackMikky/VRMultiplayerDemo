@@ -14,3 +14,4 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::AssassinWeaponPickupBehavior
   defaultAnimationTrigger: 
   pickupDuration: 7.2
+  standingPickupDuration: 6

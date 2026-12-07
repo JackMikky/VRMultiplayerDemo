@@ -16,6 +16,8 @@ public static class AnimationConstants
 
     public static string IsPickingString = "IsPicking";
 
+    public static string InteractPoseIndexString = "InteractPoseIndex";
+
     public static string IsRunningString = "IsRunning";
 
     public static string IsStayingString = "IsStaying";
@@ -60,9 +62,14 @@ public static class AnimationConstants
     public static readonly int IsPlanting = Animator.StringToHash(IsPlantingString);
 
     /// <summary>
-    /// Animator parameter "IsPicking". For Assassins, used while crouching to pick up a weapon.
+    /// Animator parameter "IsPicking". Used while picking up an item from a container.
     /// </summary>
     public static readonly int IsPicking = Animator.StringToHash(IsPickingString);
+
+    /// <summary>
+    /// Animator parameter "InteractPoseIndex" (int). 0 = Low/Crouching, 1 = Standing.
+    /// </summary>
+    public static readonly int InteractPoseIndex = Animator.StringToHash(InteractPoseIndexString);
 
     /// <summary>
     /// Animator parameter "AnimationConstants.IsRunning".For all NPCs.

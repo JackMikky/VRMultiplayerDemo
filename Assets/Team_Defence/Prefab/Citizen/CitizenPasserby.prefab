@@ -1,5 +1,36 @@
 %YAML 1.1
 %TAG !u! tag:unity3d.com,2011:
+--- !u!1 &4079568155477598546
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 3293356720851508103}
+  m_Layer: 11
+  m_Name: itemHoldPoint
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &3293356720851508103
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 4079568155477598546}
+  serializedVersion: 2
+  m_LocalRotation: {x: -0.00000032037488, y: 0.7071071, z: -0.7071065, w: 0.00000028125936}
+  m_LocalPosition: {x: 0.10740025, y: 0.032399863, z: -0.0012999382}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 5830834893726488740}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!1 &7091489066321530029
 GameObject:
   m_ObjectHideFlags: 0
@@ -79,6 +110,7 @@ MonoBehaviour:
   cachedIdleAnimationHashes: 
   currentWaypointStayDuration: 0
   mark: {fileID: 7527191402830276977}
+  suspectMark: {fileID: 0}
   currentEquipment: {fileID: 0}
   maxHealth: 100
   onDead:
@@ -94,6 +126,7 @@ MonoBehaviour:
   CitizenType: 1
   stayingAnimationCount: 11
   panicAnimationCount: 2
+  panicDuration: 10
   minIdleInterval: 2
   maxIdleInterval: 6
   minVisitDuration: 40
@@ -105,10 +138,28 @@ MonoBehaviour:
   minReactionInterval: 2
   maxReactionInterval: 8
   animationRepeatChance: 0.25
+  enableItemDecoyActions: 1
+  itemHoldPoint: {fileID: 3293356720851508103}
+  showHeldItemInHand: 0
+  initialNormalItemChance: 0.3
+  initialNormalItemPrefabs:
+  - {fileID: 8543125303591406381, guid: ba2d2475b5cd2ad429e81989f309456c, type: 3}
+  - {fileID: 8543125303591406381, guid: 3f138bf7a845a2a4db92f7d70a15befc, type: 3}
+  - {fileID: 8543125303591406381, guid: 90de65e856adada42ab77c1bc433326b, type: 3}
+  immediateItemActionChance: 0.2
+  roamItemActionChance: 0.3
+  itemActionCooldown: 15
+  leaveAfterPlacingChance: 0.45
+  itemInteractDistance: 1.15
+  itemSearchInterval: 0.5
+  itemSearchTimeout: 2.5
+  standUpDuration: 0.5
   moveBehavior: {fileID: 11400000, guid: 3ccf552e1d167d04aabed055a760df20, type: 2}
   idleBehavior: {fileID: 11400000, guid: 569aa5031f2726d48811cbd821f6ba64, type: 2}
   panicBehavior: {fileID: 11400000, guid: 1a43042b22f687444b24eeed1e17a535, type: 2}
   interactedBehavior: {fileID: 11400000, guid: 7d0425d84a135544baa8e8817742e71b, type: 2}
+  itemPickupBehavior: {fileID: 11400000, guid: d407fb5c163a49e4cf85b30a17d96e44, type: 2}
+  itemPlaceBehavior: {fileID: 11400000, guid: e5180c6d274b4af5d096c41b28ea7f55, type: 2}
   activePanicBehavior: {fileID: 0}
   currentState: 0
 --- !u!195 &3162225461875005985
@@ -545,12 +596,22 @@ PrefabInstance:
       objectReference: {fileID: 0}
     m_RemovedComponents: []
     m_RemovedGameObjects: []
-    m_AddedGameObjects: []
+    m_AddedGameObjects:
+    - targetCorrespondingSourceObject: {fileID: 4631775664197026, guid: 68617247be1cad64d8dfe7e3cbbb3174,
+        type: 3}
+      insertIndex: -1
+      addedObject: {fileID: 3293356720851508103}
     m_AddedComponents: []
   m_SourcePrefab: {fileID: 100100000, guid: 68617247be1cad64d8dfe7e3cbbb3174, type: 3}
 --- !u!4 &5830480652716842236 stripped
 Transform:
   m_CorrespondingSourceObject: {fileID: 4849538730314234, guid: 68617247be1cad64d8dfe7e3cbbb3174,
+    type: 3}
+  m_PrefabInstance: {fileID: 5835325783456994566}
+  m_PrefabAsset: {fileID: 0}
+--- !u!4 &5830834893726488740 stripped
+Transform:
+  m_CorrespondingSourceObject: {fileID: 4631775664197026, guid: 68617247be1cad64d8dfe7e3cbbb3174,
     type: 3}
   m_PrefabInstance: {fileID: 5835325783456994566}
   m_PrefabAsset: {fileID: 0}
