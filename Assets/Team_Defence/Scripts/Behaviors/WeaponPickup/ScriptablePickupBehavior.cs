@@ -3,9 +3,21 @@ using UnityEngine;
 
 public abstract class ScriptablePickupBehavior : ScriptableBehaviorBase
 {
-    [SerializeField, Min(0f)] protected float pickupDuration = 1.5f;
+    [Tooltip("Duration used for low/ground containers (crouching pickup).")]
+    [SerializeField, Min(0f)] protected float pickupDuration = 7.2f;
+
+    [Tooltip("Duration used for standing-height containers (dumpsters, stacked boxes).")]
+    [SerializeField, Min(0f)] protected float standingPickupDuration = 6f;
 
     public float PickupDuration => pickupDuration;
+    public float StandingPickupDuration => standingPickupDuration;
+
+    public float GetPickupDuration(SearchableObject searchableObject)
+    {
+        return searchableObject != null && searchableObject.UsesStandingPose
+            ? standingPickupDuration
+            : pickupDuration;
+    }
 
     public abstract ItemObject SelectBestWeapon(NPCBase npc, IReadOnlyList<ItemObject> availableWeapons);
 }

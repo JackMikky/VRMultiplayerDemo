@@ -13,5 +13,6 @@ MonoBehaviour:
   m_Name: CitizenItemPlaceConfig
   m_EditorClassIdentifier: Assembly-CSharp::CitizenItemPlaceBehavior
   defaultAnimationTrigger: 
-  placingDuration: 11
+  placingDuration: 6.2
+  standingPlacingDuration: 5.4
 

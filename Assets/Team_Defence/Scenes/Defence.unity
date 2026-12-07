@@ -6193,6 +6193,16 @@ PrefabInstance:
       propertyPath: stayingAnimationCount
       value: 11
       objectReference: {fileID: 0}
+    - target: {fileID: 7921592714552209496, guid: 65b0e1947500efd4990e77add5a17c12,
+        type: 3}
+      propertyPath: initialNormalItemChance
+      value: 1
+      objectReference: {fileID: 0}
+    - target: {fileID: 7921592714552209496, guid: 65b0e1947500efd4990e77add5a17c12,
+        type: 3}
+      propertyPath: immediateItemActionChance
+      value: 0.758
+      objectReference: {fileID: 0}
     m_RemovedComponents: []
     m_RemovedGameObjects: []
     m_AddedGameObjects: []

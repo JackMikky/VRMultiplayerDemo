@@ -14,4 +14,5 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::CitizenItemPickupBehavior
   defaultAnimationTrigger: 
   pickupDuration: 7.2
+  standingPickupDuration: 6
 

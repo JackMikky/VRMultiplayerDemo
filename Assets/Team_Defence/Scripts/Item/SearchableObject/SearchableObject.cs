@@ -1,9 +1,33 @@
 using System.Collections.Generic;
 using System.Linq;
 using UnityEngine;
+using UnityEngine.AI;
+
+public enum SearchableHeightType
+{
+    [InspectorName("Low (Crouch - Garbage Bag / Ground Box)")]
+    Low = 0,
+
+    [InspectorName("Standing (Upright - Dumpster / Stacked Boxes)")]
+    Standing = 1,
+
+    [InspectorName("Auto By Collider/Mesh Height")]
+    AutoByHeight = 2
+}
 
 public class SearchableObject : MonoBehaviour
 {
+    [Header("Container Pose & Interaction")]
+    [Tooltip("Determines whether NPCs crouch (Low) or stand upright (Standing) when interacting with this container.")]
+    [SerializeField] private SearchableHeightType heightType = SearchableHeightType.Low;
+
+    [Tooltip("Used when Height Type is AutoByHeight: if container top is at least this height (meters) above its base, NPCs use Standing pose.")]
+    [SerializeField, Min(0.1f)] private float standingHeightThreshold = 0.75f;
+
+    [Tooltip("Optional extra interaction range added around oversized containers.")]
+    [SerializeField, Min(0f)] private float extraInteractionDistance = 0f;
+
+    [Header("Items")]
     [SerializeField] private List<ItemObject> itemPrefabs;
 
     public int InstantiatableCount = 3;
@@ -12,12 +36,22 @@ public class SearchableObject : MonoBehaviour
     [SerializeField] private bool allowDuplicateWeaponPrefabs;
     [SerializeField] private bool limitOneWeaponPerCategory;
 
+    private Collider[] containerColliders;
+    private SearchableHeightType resolvedAutoHeightType = SearchableHeightType.Low;
+
+    public SearchableHeightType HeightType => heightType;
+    public SearchableHeightType ResolvedHeightType => heightType == SearchableHeightType.AutoByHeight ? resolvedAutoHeightType : heightType;
+    public bool UsesStandingPose => ResolvedHeightType == SearchableHeightType.Standing;
+    public int InteractionPoseIndex => UsesStandingPose ? 1 : 0;
+
     private void Awake()
     {
         if (searchableItems == null)
         {
             searchableItems = new List<ItemObject>();
         }
+
+        CacheContainerGeometry();
     }
 
     private void Start()
@@ -259,5 +293,143 @@ public class SearchableObject : MonoBehaviour
         }
 
         return !generatedWeaponPrefabs.Contains(prefab);
+    }
+
+    public Vector3 GetClosestInteractionPoint(Vector3 fromPosition)
+    {
+        if (containerColliders != null && containerColliders.Length > 0)
+        {
+            Vector3 bestPoint = transform.position;
+            float bestSqrDistance = float.MaxValue;
+            bool found = false;
+
+            for (int i = 0; i < containerColliders.Length; i++)
+            {
+                Collider col = containerColliders[i];
+                if (col == null || !col.enabled || col.isTrigger)
+                {
+                    continue;
+                }
+
+                Vector3 candidate = col.ClosestPoint(fromPosition);
+                Vector3 horizontal = candidate - fromPosition;
+                horizontal.y = 0f;
+                float sqrDist = horizontal.sqrMagnitude;
+                if (sqrDist < bestSqrDistance)
+                {
+                    bestSqrDistance = sqrDist;
+                    bestPoint = candidate;
+                    found = true;
+                }
+            }
+
+            if (found)
+            {
+                bestPoint.y = transform.position.y;
+                return bestPoint;
+            }
+        }
+
+        return transform.position;
+    }
+
+    public bool TryGetInteractionNavMeshPosition(Vector3 fromPosition, int areaMask, float sampleDistance, out Vector3 navPosition)
+    {
+        Vector3 targetPoint = GetClosestInteractionPoint(fromPosition);
+        float effectiveSampleDistance = Mathf.Max(sampleDistance, 2.5f);
+
+        if (NavMesh.SamplePosition(targetPoint, out NavMeshHit navHit, effectiveSampleDistance, areaMask))
+        {
+            navPosition = navHit.position;
+            return true;
+        }
+
+        if (NavMesh.SamplePosition(transform.position, out navHit, effectiveSampleDistance, areaMask))
+        {
+            navPosition = navHit.position;
+            return true;
+        }
+
+        navPosition = transform.position;
+        return false;
+    }
+
+    public bool IsWithinInteractionRange(Vector3 npcPosition, float baseInteractDistance)
+    {
+        float allowedDistance = Mathf.Max(0.1f, baseInteractDistance + extraInteractionDistance);
+
+        Vector3 centerOffset = transform.position - npcPosition;
+        centerOffset.y = 0f;
+        float centerDistance = centerOffset.magnitude;
+
+        Vector3 surfacePoint = GetClosestInteractionPoint(npcPosition);
+        Vector3 surfaceOffset = surfacePoint - npcPosition;
+        surfaceOffset.y = 0f;
+        float surfaceAdjustedDistance = surfaceOffset.magnitude + 0.25f;
+
+        float effectiveDistance = Mathf.Min(centerDistance, surfaceAdjustedDistance);
+        return effectiveDistance <= allowedDistance;
+    }
+
+    private void CacheContainerGeometry()
+    {
+        containerColliders = GetComponentsInChildren<Collider>(false)
+            .Where(col => col != null && !col.isTrigger && col.GetComponentInParent<ItemObject>() == null)
+            .ToArray();
+
+        Bounds combinedBounds = default;
+        bool hasBounds = false;
+
+        for (int i = 0; i < containerColliders.Length; i++)
+        {
+            Collider col = containerColliders[i];
+            if (!col.enabled)
+            {
+                continue;
+            }
+
+            if (!hasBounds)
+            {
+                combinedBounds = col.bounds;
+                hasBounds = true;
+            }
+            else
+            {
+                combinedBounds.Encapsulate(col.bounds);
+            }
+        }
+
+        if (!hasBounds)
+        {
+            Renderer[] renderers = GetComponentsInChildren<Renderer>(false)
+                .Where(rend => rend != null && rend.enabled && rend.GetComponentInParent<ItemObject>() == null)
+                .ToArray();
+
+            for (int i = 0; i < renderers.Length; i++)
+            {
+                if (!hasBounds)
+                {
+                    combinedBounds = renderers[i].bounds;
+                    hasBounds = true;
+                }
+                else
+                {
+                    combinedBounds.Encapsulate(renderers[i].bounds);
+                }
+            }
+        }
+
+        if (hasBounds)
+        {
+            float baseHeight = Mathf.Min(transform.position.y, combinedBounds.min.y);
+            float containerHeight = combinedBounds.max.y - baseHeight;
+            resolvedAutoHeightType = containerHeight >= standingHeightThreshold
+                ? SearchableHeightType.Standing
+                : SearchableHeightType.Low;
+        }
+        else
+        {
+            resolvedAutoHeightType = SearchableHeightType.Low;
+        }
     }
 }

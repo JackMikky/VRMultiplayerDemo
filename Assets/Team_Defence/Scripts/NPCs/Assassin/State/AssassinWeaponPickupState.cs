@@ -5,8 +5,10 @@ using UnityEngine.AI;
 
 public class AssassinWeaponPickupState : IState
 {
-    private const float NavMeshSampleDistance = 2f;
-    private const float DefaultPickupDuration = 1.5f;
+    private const float NavMeshSampleDistance = 2.5f;
+    private const float DefaultPickupDuration = 7.2f;
+    private const float DefaultStandingPickupDuration = 6.0f;
+    private const float StandingRecoveryDuration = 0.25f;
 
     private readonly AssassinNPC npc;
     private SearchableObject targetSearchableObject;
@@ -83,20 +85,15 @@ public class AssassinWeaponPickupState : IState
             return;
         }
 
-        if (Time.time >= nextPathUpdateTime && !SetDestinationToTarget())
-        {
-            ReleaseTarget();
-            nextSearchTime = Time.time + npc.WeaponSearchInterval;
-            return;
-        }
-
         if (HasReachedWeapon())
         {
             npc.Agent.isStopped = true;
+            npc.LookAtTarget(targetSearchableObject.transform);
             npc.ResetMovementAnimationFlags();
             if (npc.Anim != null)
             {
                 npc.Anim.SetBool(AnimationConstants.IsIdling, true);
+                npc.Anim.SetInteger(AnimationConstants.InteractPoseIndex, targetSearchableObject.InteractionPoseIndex);
                 npc.Anim.SetBool(AnimationConstants.IsPicking, true);
             }
 
@@ -105,7 +102,9 @@ public class AssassinWeaponPickupState : IState
                 pickupStartTime = Time.time;
             }
 
-            float pickupDuration = npc.WeaponPickupBehavior != null ? npc.WeaponPickupBehavior.PickupDuration : DefaultPickupDuration;
+            float pickupDuration = npc.WeaponPickupBehavior != null
+                ? npc.WeaponPickupBehavior.GetPickupDuration(targetSearchableObject)
+                : (targetSearchableObject.UsesStandingPose ? DefaultStandingPickupDuration : DefaultPickupDuration);
             if (Time.time - pickupStartTime < pickupDuration)
             {
                 return;
@@ -113,6 +112,7 @@ public class AssassinWeaponPickupState : IState
 
             if (targetSearchableObject != null)
             {
+                bool usedStandingPose = targetSearchableObject.UsesStandingPose;
                 ItemObject weapon = SelectBestWeapon(targetSearchableObject);
                 if (weapon != null)
                 {
@@ -126,7 +126,10 @@ public class AssassinWeaponPickupState : IState
                         }
 
                         isStandingUp = true;
-                        standUpEndTime = Time.time + npc.StandUpDuration;
+                        float recoveryDuration = usedStandingPose
+                            ? Mathf.Min(npc.StandUpDuration, StandingRecoveryDuration)
+                            : npc.StandUpDuration;
+                        standUpEndTime = Time.time + recoveryDuration;
                         return;
                     }
 
@@ -137,6 +140,13 @@ public class AssassinWeaponPickupState : IState
 
             ReleaseTarget();
             pickupStartTime = 0f;
+            nextSearchTime = Time.time + npc.WeaponSearchInterval;
+            return;
+        }
+
+        if (Time.time >= nextPathUpdateTime && !SetDestinationToTarget())
+        {
+            ReleaseTarget();
             nextSearchTime = Time.time + npc.WeaponSearchInterval;
             return;
         }
@@ -158,6 +168,7 @@ public class AssassinWeaponPickupState : IState
         if (npc.Anim != null)
         {
             npc.Anim.SetBool(AnimationConstants.IsPicking, false);
+            npc.Anim.SetInteger(AnimationConstants.InteractPoseIndex, 0);
         }
 
         if (npc.Agent != null && npc.Agent.enabled)
@@ -199,16 +210,16 @@ public class AssassinWeaponPickupState : IState
             return false;
         }
 
-        if (!NavMesh.SamplePosition(
-                targetSearchableObject.transform.position,
-                out NavMeshHit navHit,
+        if (!targetSearchableObject.TryGetInteractionNavMeshPosition(
+                npc.transform.position,
+                npc.Agent.areaMask,
                 NavMeshSampleDistance,
-                npc.Agent.areaMask))
+                out Vector3 navPosition))
         {
             return false;
         }
 
-        if (!npc.Agent.SetDestination(navHit.position))
+        if (!npc.Agent.SetDestination(navPosition))
         {
             return false;
         }
@@ -225,14 +236,11 @@ public class AssassinWeaponPickupState : IState
             return false;
         }
 
-        Vector3 offset = targetSearchableObject.transform.position - npc.transform.position;
-        offset.y = 0f;
-
         float pickupDistance = Mathf.Max(npc.WeaponPickupDistance, npc.Agent.stoppingDistance);
-        return offset.sqrMagnitude <= pickupDistance * pickupDistance
+        return targetSearchableObject.IsWithinInteractionRange(npc.transform.position, pickupDistance)
             || (!npc.Agent.pathPending
                 && npc.Agent.hasPath
-                && npc.Agent.remainingDistance <= pickupDistance);
+                && npc.Agent.remainingDistance <= Mathf.Min(pickupDistance, 0.35f));
     }
 
     private void ReleaseTarget()

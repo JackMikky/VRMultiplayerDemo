@@ -5,8 +5,10 @@ using UnityEngine.AI;
 
 public class CitizenItemPickupState : IState
 {
-    private const float NavMeshSampleDistance = 2f;
+    private const float NavMeshSampleDistance = 2.5f;
     private const float DefaultPickupDuration = 7.2f;
+    private const float DefaultStandingPickupDuration = 6.0f;
+    private const float StandingRecoveryDuration = 0.25f;
 
     private readonly CitizenNPC npc;
     private SearchableObject targetSearchableObject;
@@ -101,6 +103,7 @@ public class CitizenItemPickupState : IState
             if (npc.Anim != null)
             {
                 npc.Anim.SetBool(AnimationConstants.IsIdling, true);
+                npc.Anim.SetInteger(AnimationConstants.InteractPoseIndex, targetSearchableObject.InteractionPoseIndex);
                 npc.Anim.SetBool(AnimationConstants.IsPicking, true);
             }
 
@@ -113,8 +116,8 @@ public class CitizenItemPickupState : IState
             npc.ItemPickupBehavior?.UpdateBehavior(npc);
 
             float pickupDuration = npc.ItemPickupBehavior != null
-                ? npc.ItemPickupBehavior.PickupDuration
-                : DefaultPickupDuration;
+                ? npc.ItemPickupBehavior.GetPickupDuration(targetSearchableObject)
+                : (targetSearchableObject.UsesStandingPose ? DefaultStandingPickupDuration : DefaultPickupDuration);
 
             if (Time.time - pickupStartTime < pickupDuration)
             {
@@ -123,6 +126,7 @@ public class CitizenItemPickupState : IState
 
             if (targetSearchableObject != null)
             {
+                bool usedStandingPose = targetSearchableObject.UsesStandingPose;
                 ItemObject normalItem = SelectNormalItem(targetSearchableObject);
                 if (normalItem != null)
                 {
@@ -137,7 +141,10 @@ public class CitizenItemPickupState : IState
                         }
 
                         isStandingUp = true;
-                        standUpEndTime = Time.time + npc.StandUpDuration;
+                        float recoveryDuration = usedStandingPose
+                            ? Mathf.Min(npc.StandUpDuration, StandingRecoveryDuration)
+                            : npc.StandUpDuration;
+                        standUpEndTime = Time.time + recoveryDuration;
                         return;
                     }
 
@@ -183,6 +190,7 @@ public class CitizenItemPickupState : IState
         if (npc.Anim != null)
         {
             npc.Anim.SetBool(AnimationConstants.IsPicking, false);
+            npc.Anim.SetInteger(AnimationConstants.InteractPoseIndex, 0);
         }
 
         if (npc.Agent != null && npc.Agent.enabled && npc.Agent.isOnNavMesh)
@@ -219,16 +227,16 @@ public class CitizenItemPickupState : IState
             return false;
         }
 
-        if (!NavMesh.SamplePosition(
-                targetSearchableObject.transform.position,
-                out NavMeshHit navHit,
+        if (!targetSearchableObject.TryGetInteractionNavMeshPosition(
+                npc.transform.position,
+                npc.Agent.areaMask,
                 NavMeshSampleDistance,
-                npc.Agent.areaMask))
+                out Vector3 navPosition))
         {
             return false;
         }
 
-        if (!npc.Agent.SetDestination(navHit.position))
+        if (!npc.Agent.SetDestination(navPosition))
         {
             return false;
         }
@@ -245,14 +253,11 @@ public class CitizenItemPickupState : IState
             return false;
         }
 
-        Vector3 offset = targetSearchableObject.transform.position - npc.transform.position;
-        offset.y = 0f;
-
         float interactDistance = Mathf.Max(npc.ItemInteractDistance, npc.Agent.stoppingDistance);
-        return offset.sqrMagnitude <= interactDistance * interactDistance
+        return targetSearchableObject.IsWithinInteractionRange(npc.transform.position, interactDistance)
             || (!npc.Agent.pathPending
                 && npc.Agent.hasPath
-                && npc.Agent.remainingDistance <= interactDistance);
+                && npc.Agent.remainingDistance <= Mathf.Min(interactDistance, 0.35f));
     }
 
     private void ReleaseTarget()
