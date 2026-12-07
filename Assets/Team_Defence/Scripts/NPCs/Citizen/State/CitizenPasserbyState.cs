@@ -10,6 +10,7 @@ public class CitizenPasserbyState : IState
     }
 
     private const float ChanceToLookAtVipWhilePausing = 0.5f;
+    private const float MinRemainingVisitTimeForItemAction = 12f;
     private const int StandingAvoidancePriority = 30;
     private const int MovingAvoidancePriority = 50;
 
@@ -60,9 +61,17 @@ public class CitizenPasserbyState : IState
             case Phase.Standing:
                 if (lookAtVipWhilePausing) LookAtVip();
                 UpdateReaction();
-                if (!isReacting && Time.time >= phaseEndTime && !BeginMoving())
+                if (!isReacting && Time.time >= phaseEndTime)
                 {
-                    BeginStanding(npc.minPauseDuration, npc.maxPauseDuration, Random.value < ChanceToLookAtVipWhilePausing);
+                    if (ShouldTryItemAction() && npc.TryStartAvailableItemAction())
+                    {
+                        return;
+                    }
+
+                    if (!BeginMoving())
+                    {
+                        BeginStanding(npc.minPauseDuration, npc.maxPauseDuration, Random.value < ChanceToLookAtVipWhilePausing);
+                    }
                 }
                 break;
 
@@ -184,5 +193,12 @@ public class CitizenPasserbyState : IState
 
         isReacting = false;
         player.End();
+    }
+
+    private bool ShouldTryItemAction()
+    {
+        return npc.EnableItemDecoyActions
+            && (visitEndTime - Time.time) >= MinRemainingVisitTimeForItemAction
+            && Random.value < npc.RoamItemActionChance;
     }
 }

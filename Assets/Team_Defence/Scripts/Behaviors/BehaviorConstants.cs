@@ -16,5 +16,7 @@ public static class BehaviorConstants
 
     public const string PickupBehaviorMenuName = "NPC/Behaviors/Pickup/";
 
+    public const string ItemPlaceBehaviorMenuName = "NPC/Behaviors/ItemPlace/";
+
     public const string LeavingBehaviorMenuName = "NPC/Behaviors/Leaving/";
 }

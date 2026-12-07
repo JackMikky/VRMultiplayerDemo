@@ -300,6 +300,7 @@ public abstract class NPCBase : MonoBehaviour, IDamageable
     protected virtual void Die(GameObject attacker)
     {
         IsDead = true;
+        SceneItemManager.Instance?.ReleaseAllReservations(this);
         onDead?.Invoke();
         Debug.Log($"[{name}] has died, killed by {attacker?.name ?? "Unknown"}");
 

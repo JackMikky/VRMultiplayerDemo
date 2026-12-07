@@ -192,8 +192,58 @@ public class SceneItemManager : MonoBehaviour
 
     public bool TryReserveRandomSearchableObjectWithWeapon(NPCBase npc, out SearchableObject searchableObject)
     {
+        return TryReserveRandomSearchableObject(npc, IsSearchableWithWeaponAvailable, requireWeapons: true, out searchableObject);
+    }
+
+    public bool TryReserveRandomSearchableObjectWithNormalItem(NPCBase npc, out SearchableObject searchableObject)
+    {
+        return TryReserveRandomSearchableObject(npc, IsSearchableWithNormalItemAvailable, requireWeapons: false, out searchableObject);
+    }
+
+    public bool TryReserveRandomSearchableObjectForPlacement(NPCBase npc, out SearchableObject searchableObject)
+    {
+        return TryReserveRandomSearchableObject(npc, IsSearchableAvailableForPlacement, requireWeapons: false, out searchableObject);
+    }
+
+    public bool HasAvailableSearchableObjectWithNormalItem()
+    {
+        foreach (SearchableObject candidate in searchableObjects)
+        {
+            if (IsSearchableWithNormalItemAvailable(candidate))
+            {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    public bool HasAvailableSearchableObjectForPlacement()
+    {
+        foreach (SearchableObject candidate in searchableObjects)
+        {
+            if (IsSearchableAvailableForPlacement(candidate))
+            {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    public bool TryReserveSearchableObject(NPCBase npc, SearchableObject searchableObject)
+    {
+        return TryReserveSearchableObjectInternal(npc, searchableObject, requireWeapons: true);
+    }
+
+    private bool TryReserveRandomSearchableObject(
+        NPCBase npc,
+        System.Predicate<SearchableObject> availabilityPredicate,
+        bool requireWeapons,
+        out SearchableObject searchableObject)
+    {
         searchableObject = null;
-        if (npc == null)
+        if (npc == null || availabilityPredicate == null)
         {
             return false;
         }
@@ -201,7 +251,7 @@ public class SceneItemManager : MonoBehaviour
         List<SearchableObject> availableSearchables = new List<SearchableObject>();
         foreach (SearchableObject candidate in searchableObjects)
         {
-            if (IsSearchableAvailable(candidate))
+            if (availabilityPredicate(candidate))
             {
                 availableSearchables.Add(candidate);
             }
@@ -213,12 +263,15 @@ public class SceneItemManager : MonoBehaviour
         }
 
         searchableObject = availableSearchables[Random.Range(0, availableSearchables.Count)];
-        return TryReserveSearchableObject(npc, searchableObject);
+        return TryReserveSearchableObjectInternal(npc, searchableObject, requireWeapons);
     }
 
-    public bool TryReserveSearchableObject(NPCBase npc, SearchableObject searchableObject)
+    private bool TryReserveSearchableObjectInternal(NPCBase npc, SearchableObject searchableObject, bool requireWeapons)
     {
-        if (npc == null || searchableObject == null || !searchableObjects.Contains(searchableObject) || !searchableObject.HasWeaponItems())
+        if (npc == null
+            || searchableObject == null
+            || !searchableObjects.Contains(searchableObject)
+            || (requireWeapons && !searchableObject.HasWeaponItems()))
         {
             return false;
         }
@@ -293,10 +346,23 @@ public class SceneItemManager : MonoBehaviour
             && !reservedBy.ContainsKey(weapon);
     }
 
-    private bool IsSearchableAvailable(SearchableObject searchableObject)
+    private bool IsSearchableWithWeaponAvailable(SearchableObject searchableObject)
     {
         return searchableObject != null
             && searchableObject.HasWeaponItems()
+            && !searchableReservedBy.ContainsKey(searchableObject);
+    }
+
+    private bool IsSearchableWithNormalItemAvailable(SearchableObject searchableObject)
+    {
+        return searchableObject != null
+            && searchableObject.HasNormalItems()
+            && !searchableReservedBy.ContainsKey(searchableObject);
+    }
+
+    private bool IsSearchableAvailableForPlacement(SearchableObject searchableObject)
+    {
+        return searchableObject != null
             && !searchableReservedBy.ContainsKey(searchableObject);
     }
 
@@ -324,7 +390,7 @@ public class SceneItemManager : MonoBehaviour
         List<SearchableObject> invalidSearchables = new List<SearchableObject>();
         foreach (KeyValuePair<SearchableObject, NPCBase> reservation in searchableReservedBy)
         {
-            if (reservation.Key == null || reservation.Value == null || !reservation.Key.HasWeaponItems())
+            if (reservation.Key == null || reservation.Value == null)
             {
                 invalidSearchables.Add(reservation.Key);
             }

@@ -121,6 +121,16 @@ public class SearchableObject : MonoBehaviour
         return searchableItems.Any(item => item != null && (item.ItemCategory == EquipmentCategory.Bomb || item.ItemCategory == EquipmentCategory.Gun || item.ItemCategory == EquipmentCategory.Melee));
     }
 
+    public bool HasNormalItems()
+    {
+        if (searchableItems == null)
+        {
+            return false;
+        }
+
+        return searchableItems.Any(item => item != null && item.ItemCategory == EquipmentCategory.Normal);
+    }
+
     public IReadOnlyList<ItemObject> GetAllItems()
     {
         if (searchableItems == null)
@@ -160,6 +170,18 @@ public class SearchableObject : MonoBehaviour
     public ItemObject GetNormalItem()
     {
         return GetItemByType(EquipmentCategory.Normal);
+    }
+
+    public IReadOnlyList<ItemObject> GetAvailableNormalItems()
+    {
+        if (searchableItems == null)
+        {
+            return new List<ItemObject>();
+        }
+
+        return searchableItems
+            .Where(item => item != null && item.ItemCategory == EquipmentCategory.Normal)
+            .ToList();
     }
 
     public ItemObject GetBestWeapon()
