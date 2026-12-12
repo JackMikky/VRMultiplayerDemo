@@ -17,7 +17,7 @@ GameObject:
   - component: {fileID: 301759717377499157}
   - component: {fileID: 7797018000500355816}
   m_Layer: 11
-  m_Name: Police2
+  m_Name: Police_StandingGuard
   m_TagString: Untagged
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
