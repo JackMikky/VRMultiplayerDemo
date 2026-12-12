@@ -1,0 +1,32 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 5271d2281293e8748a0a750371f92622, type: 3}
+  m_Name: Profile_Police
+  m_EditorClassIdentifier: Assembly-CSharp::TeamDefence.Appearance.NPCAppearanceProfile
+  pools:
+  - poolName: PolygonCity
+    poolWeight: 1
+    bodies:
+    - partName: Character_Male_Police
+      gender: 1
+      weight: 1
+    - partName: Character_Female_Police
+      gender: 2
+      weight: 1
+    materials:
+    - {fileID: 2100000, guid: 62e25ef75a2216f418d06453c9ad15cb, type: 2}
+    materialVariantCount: 0
+    hairChance: 0.85
+    headwearChance: 0.35
+    facewearChance: 0.25
+    facialHairChance: 0.35
+    attachments: []
