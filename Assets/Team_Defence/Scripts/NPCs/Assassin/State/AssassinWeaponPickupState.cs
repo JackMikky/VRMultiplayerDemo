@@ -191,7 +191,19 @@ public class AssassinWeaponPickupState : IState
         nextSearchTime = Time.time + npc.WeaponSearchInterval;
 
         SceneItemManager manager = SceneItemManager.Instance;
-        if (manager == null || !manager.TryReserveRandomSearchableObjectWithWeapon(npc, out targetSearchableObject))
+        if (manager == null)
+        {
+            return;
+        }
+
+        bool reserved = npc.WeaponPickupBehavior != null
+            ? manager.TryReserveWeightedSearchableObjectWithWeapon(
+                npc,
+                searchable => npc.WeaponPickupBehavior.EvaluateContainerWeight(npc, searchable),
+                out targetSearchableObject)
+            : manager.TryReserveRandomSearchableObjectWithWeapon(npc, out targetSearchableObject);
+
+        if (!reserved)
         {
             return;
         }

@@ -19,5 +19,7 @@ public abstract class ScriptablePickupBehavior : ScriptableBehaviorBase
             : pickupDuration;
     }
 
+    public virtual float EvaluateContainerWeight(NPCBase npc, SearchableObject searchable) => 1f;
+
     public abstract ItemObject SelectBestWeapon(NPCBase npc, IReadOnlyList<ItemObject> availableWeapons);
 }
