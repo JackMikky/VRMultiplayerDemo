@@ -1,6 +1,8 @@
 public class PolicePatrolingState : IState
 {
-    private PoliceNPC npc;
+    private readonly PoliceNPC npc;
+    private ScriptableMoveBehavior activeBehavior;
+    private MoveContext context;
 
     public PolicePatrolingState(PoliceNPC npc)
     {
@@ -9,27 +11,36 @@ public class PolicePatrolingState : IState
 
     public void Enter()
     {
-        npc.PatrolingBehavior?.Enter(npc);
+        activeBehavior = npc.PatrolingBehavior;
+        if (activeBehavior == null) return;
+
+        context = activeBehavior.CreateContext(npc);
+        activeBehavior.Enter(context);
     }
 
     public void Update()
     {
-        npc.PatrolingBehavior?.UpdateBehavior(npc);
+        if (context == null) return;
 
-        if (npc.Agent != null && npc.Agent.enabled && !npc.Agent.pathPending)
+        activeBehavior?.Tick(context);
+
+        if (context != null && context.ReachedWaypoint)
         {
-            if (npc.Agent.remainingDistance <= npc.Agent.stoppingDistance)
-            {
-                npc.ChangeToState(npc.StayingState, PoliceState.Patrolling);
-            }
+            npc.ChangeToState(npc.StayingState, PoliceState.Staying);
         }
     }
 
     public void Exit()
     {
-        npc.PatrolingBehavior?.Exit(npc);
+        if (context != null)
+        {
+            activeBehavior?.Exit(context);
+        }
+        activeBehavior = null;
+        context = null;
     }
 
     public void Dispose()
-    { }
+    {
+    }
 }

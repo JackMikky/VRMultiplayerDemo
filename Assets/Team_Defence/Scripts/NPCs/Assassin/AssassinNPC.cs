@@ -296,6 +296,14 @@ public class AssassinNPC : NPCBase
     {
         base.OnArrested();
         ChangeToState(InteractedState, AssassinState.Interacted);
-        NPCManager.Instance.UnregisterAssassin(this);
+        NPCManager.Instance?.UnregisterAssassin(this);
+    }
+
+    protected override void Die(GameObject attacker)
+    {
+        StateMachine.CurrentState?.Exit();
+        base.Die(attacker);
+        PlayDeathAnimation();
+        NPCManager.Instance?.UnregisterAssassin(this, wasCaptured: false);
     }
 }

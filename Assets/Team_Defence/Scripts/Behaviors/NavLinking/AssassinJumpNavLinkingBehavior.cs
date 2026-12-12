@@ -10,17 +10,41 @@ public class AssassinJumpNavLinkBehavior : ScriptableNavLinkBehavior
 
     [SerializeField] private float jumpHeight = 1.2f;
 
-    private Coroutine traversalCoroutine;
-
-    public override void Enter(NPCBase npc)
+    public override void Enter(NavLinkContext context)
     {
+        if (context == null || context.NPC == null) return;
+
+        NPCBase npc = context.NPC;
+        context.IsCompleted = false;
+
         npc.ResetMovementAnimationFlags();
         if (npc.Anim != null)
         {
             npc.Anim.SetTrigger(AnimationConstants.JumpingNavLinkAnim);
         }
 
-        traversalCoroutine = npc.StartCoroutine(TraverseNavLinkCoroutine(npc));
+        context.ActiveCoroutine = npc.StartCoroutine(TraverseNavLinkCoroutine(context));
+    }
+
+    public override void Tick(NavLinkContext context)
+    {
+    }
+
+    public override void Exit(NavLinkContext context)
+    {
+        if (context?.ActiveCoroutine != null && context.NPC != null)
+        {
+            context.NPC.StopCoroutine(context.ActiveCoroutine);
+            context.ActiveCoroutine = null;
+        }
+    }
+
+    public override void Enter(NPCBase npc)
+    {
+        if (npc != null)
+        {
+            Enter(CreateContext(npc));
+        }
     }
 
     public override void UpdateBehavior(NPCBase npc)
@@ -29,16 +53,17 @@ public class AssassinJumpNavLinkBehavior : ScriptableNavLinkBehavior
 
     public override void Exit(NPCBase npc)
     {
-        if (traversalCoroutine != null)
-        {
-            npc.StopCoroutine(traversalCoroutine);
-            traversalCoroutine = null;
-        }
     }
 
-    private IEnumerator TraverseNavLinkCoroutine(NPCBase npc)
+    private IEnumerator TraverseNavLinkCoroutine(NavLinkContext context)
     {
-        if (npc.Agent == null) yield break;
+        NPCBase npc = context.NPC;
+        if (npc == null || npc.Agent == null)
+        {
+            context.ActiveCoroutine = null;
+            context.IsCompleted = true;
+            yield break;
+        }
 
         OffMeshLinkData data = npc.Agent.currentOffMeshLinkData;
         Vector3 startPos = npc.transform.position;
@@ -47,29 +72,33 @@ public class AssassinJumpNavLinkBehavior : ScriptableNavLinkBehavior
         Vector3 lookTarget = new Vector3(endPos.x, npc.transform.position.y, endPos.z);
         npc.transform.LookAt(lookTarget);
 
+        float duration = Mathf.Max(0.01f, jumpDuration);
         float elapsed = 0f;
 
-        while (elapsed < jumpDuration)
+        while (elapsed < duration)
         {
+            if (npc == null) yield break;
+
             elapsed += Time.deltaTime;
-            float normalizedTime = elapsed / jumpDuration;
+            float normalizedTime = Mathf.Clamp01(elapsed / duration);
 
             Vector3 currentPos = Vector3.Lerp(startPos, endPos, normalizedTime);
-
             currentPos.y += Mathf.Sin(normalizedTime * Mathf.PI) * jumpHeight;
 
             npc.transform.position = currentPos;
             yield return null;
         }
 
-        npc.transform.position = endPos;
-        npc.Agent.CompleteOffMeshLink();
-
-        Debug.Log("[Behavior] The assassin successfully executed a leaping pursuit using the SO asset.");
-
-        if (npc is AssassinNPC assassin)
+        if (npc != null)
         {
-            assassin.TargetDistanceCheckAndTransition();
+            npc.transform.position = endPos;
+            if (npc.Agent != null && npc.Agent.enabled && npc.Agent.isOnNavMesh)
+            {
+                npc.Agent.CompleteOffMeshLink();
+            }
         }
+
+        context.ActiveCoroutine = null;
+        context.IsCompleted = true;
     }
 }

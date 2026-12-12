@@ -2,36 +2,33 @@
 
 public class AssassinApproachingState : IState
 {
-    private AssassinNPC npc;
+    private const float FallbackPathUpdateInterval = 0.25f;
 
-    private float pathUpdateTimer;
-
-    private const float PathUpdateInterval = 0.25f;
+    private readonly AssassinNPC npc;
+    private ScriptableMoveBehavior activeBehavior;
+    private MoveContext context;
+    private float fallbackNextPathUpdateTime;
 
     public AssassinApproachingState(AssassinNPC npc)
     {
         this.npc = npc;
     }
 
-    public void Dispose()
-    {
-        // no-op
-    }
-
     public void Enter()
     {
+        activeBehavior = npc.ApproachingBehavior;
+        if (activeBehavior != null)
+        {
+            context = activeBehavior.CreateContext(npc);
+            activeBehavior.Enter(context);
+            return;
+        }
+
         npc.SetAgentVelocity(npc.walkSpeed, isStopped: false);
         npc.ResetMovementAnimationFlags();
         if (npc.Anim != null) npc.Anim.SetBool(AnimationConstants.IsWalking, true);
-
         npc.SetDestinationToTarget();
-        pathUpdateTimer = PathUpdateInterval;
-        npc.ApproachingBehavior?.Enter(npc);
-    }
-
-    public void Exit()
-    {
-        npc.ApproachingBehavior?.Exit(npc);
+        fallbackNextPathUpdateTime = Time.time + FallbackPathUpdateInterval;
     }
 
     public void Update()
@@ -45,15 +42,31 @@ public class AssassinApproachingState : IState
             return;
         }
 
-        pathUpdateTimer -= Time.deltaTime;
-        if (pathUpdateTimer <= 0f)
+        if (activeBehavior != null && context != null)
         {
-            pathUpdateTimer = PathUpdateInterval;
-            npc.SetDestinationToTarget();
+            activeBehavior.Tick(context);
+            return;
         }
 
+        if (Time.time >= fallbackNextPathUpdateTime)
+        {
+            fallbackNextPathUpdateTime = Time.time + FallbackPathUpdateInterval;
+            npc.SetDestinationToTarget();
+        }
         npc.SyncMovementAnimation();
+    }
 
-        npc.ApproachingBehavior?.UpdateBehavior(npc);
+    public void Exit()
+    {
+        if (context != null)
+        {
+            activeBehavior?.Exit(context);
+        }
+        activeBehavior = null;
+        context = null;
+    }
+
+    public void Dispose()
+    {
     }
 }

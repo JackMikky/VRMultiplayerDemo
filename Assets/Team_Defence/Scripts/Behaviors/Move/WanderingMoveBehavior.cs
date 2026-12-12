@@ -12,17 +12,20 @@ public class WanderingMoveBehavior : ScriptableMoveBehavior
         if (npc.Anim == null) return;
         npc.SetNavigationMode(true);
 
-        // defaultAnimationTrigger may be a hash name or string; prefer using centralized constants if available
-        if (this.defaultAnimationTrigger == AnimationConstants.IsWalkingString)
+        // defaultAnimationTrigger may be empty or a parameter name; fall back to IsWalking when unset
+        if (string.IsNullOrEmpty(this.defaultAnimationTrigger) || this.defaultAnimationTrigger == AnimationConstants.IsWalkingString)
             npc.Anim.SetBool(AnimationConstants.IsWalking, true);
         else
             npc.Anim.SetBool(this.defaultAnimationTrigger, true);
 
         Vector3 randomDirection = Random.insideUnitSphere * wanderRadius;
         randomDirection += npc.transform.position;
-        NavMeshHit hit;
-        NavMesh.SamplePosition(randomDirection, out hit, wanderRadius, NavMesh.AllAreas);
-        npc.Agent.SetDestination(hit.position);
+        if (NavMesh.SamplePosition(randomDirection, out NavMeshHit hit, wanderRadius, npc.Agent.areaMask)
+            && npc.Agent.enabled
+            && npc.Agent.isOnNavMesh)
+        {
+            npc.Agent.SetDestination(hit.position);
+        }
     }
 
     public override void Exit(NPCBase npc)

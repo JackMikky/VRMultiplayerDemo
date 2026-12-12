@@ -77,12 +77,14 @@ public class PoliceNPC : NPCBase
     protected override void OnSetupBehavior()
     {
         SetNavigationMode(useAgent: true);
-        ChangeToState(PatrolingState, PoliceState.Staying);
+        ChangeToState(PatrolingState, PoliceState.Patrolling);
         NPCManager.Instance.RegisterPolice(this);
     }
 
     public void ChangeToState(IState newState, PoliceState enumState)
     {
+        if (newState == null) return;
+
         StateMachine.ChangeState(newState);
         currentState = enumState;
     }
@@ -98,6 +100,13 @@ public class PoliceNPC : NPCBase
         if (IsDead) return;
 
         base.OnInteracted();
+
+        if (StateMachine.CurrentState != InteractedState)
+        {
+            previousState = StateMachine.CurrentState;
+            previousEnumState = currentState;
+        }
+
         ChangeToState(InteractedState, PoliceState.Interacted);
     }
 }

@@ -26,7 +26,8 @@ public class AssassinInteractedState : IState
 
     public void Exit()
     {
-        // no-op
+        npc.ShowMark(false);
+        npc.InteractedBehavior?.Exit(npc);
     }
 
     public void Update()

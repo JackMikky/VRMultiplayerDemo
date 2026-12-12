@@ -163,14 +163,53 @@ public class NPCManager : MonoBehaviour
 
     public void CatchSuspectInEditor()
     {
-        if (cachedSuspect != null)
+        NPCBase targetSuspect = ResolveArrestTarget();
+        if (targetSuspect == null)
         {
-            cachedSuspect.OnInteracted();
+            Debug.LogWarning("No active, unarrested Assassin suspect is available in the scene!");
+            return;
+        }
+
+        if (NPCJudgmentManager.Instance != null)
+        {
+            NPCJudgmentManager.Instance.ReportTaserHit(targetSuspect, 0);
         }
         else
         {
-            Debug.LogWarning("The suspect has not yet been generated in the scene, or the game is not running!");
+            targetSuspect.OnArrested();
         }
+    }
+
+    private NPCBase ResolveArrestTarget()
+    {
+        if (IsArrestableAssassin(cachedSuspect))
+        {
+            return cachedSuspect;
+        }
+
+        for (int i = 0; i < assassinNPCs.Count; i++)
+        {
+            if (assassinNPCs[i] == null)
+            {
+                assassinNPCs.RemoveAt(i);
+                i--;
+                continue;
+            }
+
+            if (IsArrestableAssassin(assassinNPCs[i]))
+            {
+                cachedSuspect = assassinNPCs[i];
+                return cachedSuspect;
+            }
+        }
+
+        cachedSuspect = null;
+        return null;
+    }
+
+    private static bool IsArrestableAssassin(NPCBase npc)
+    {
+        return npc != null && npc.NpcType == NPCType.Assassin && !npc.IsDead && !npc.IsArrested;
     }
 
     public void RegisterCitizen(NPCBase npc)
@@ -206,7 +245,7 @@ public class NPCManager : MonoBehaviour
             if (wasCaptured && assassinNPCs.Count == 0)
             {
                 Debug.Log("[System] All Assassin NPCs have been removed from the scene.");
-                GameManager.Instance.PlayerWin();
+                GameManager.Instance?.PlayerWin();
             }
         }
     }
