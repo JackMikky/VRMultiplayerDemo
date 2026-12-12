@@ -28,7 +28,7 @@ ModelImporter:
     resampleCurves: 1
     optimizeGameObjects: 0
     removeConstantScaleCurves: 1
-    motionNodeName: <Root Transform>
+    motionNodeName: 
     animationImportErrors: 
     animationImportWarnings: 
     animationRetargetingWarnings: 
@@ -46,12 +46,12 @@ ModelImporter:
     - serializedVersion: 16
       name: 5-Guy who waves-NR
       takeName: 5-Guy who waves-NR
-      internalID: 0
+      internalID: -5331477708631708347
       firstFrame: 1
       lastFrame: 283
       wrapMode: 0
       orientationOffsetY: 0
-      level: 0
+      level: 0.028
       cycleOffset: 0
       loop: 0
       hasAdditiveReferencePose: 0

@@ -1,6 +1,6 @@
 # LOGIC_team-defence — 安保关卡、NPC 状态机与嫌疑标记逻辑
 
-> 覆盖 `Assets/Team_Defence/`（当前全部处于全局命名空间，无独立 `.asmdef`，纯单机实现）。
+> 覆盖 `Assets/Team_Defence/`（无独立 `.asmdef`，纯单机实现；除 `TeamDefence.Appearance` 外均处于全局命名空间）。
 
 ---
 
@@ -14,6 +14,7 @@
 | 状态与行为职责隔离 | `IState` 仅负责状态生命周期与转换裁决（`Behaviors/` 内禁止调用 `ChangeToState` 或 `TargetDistanceCheckAndTransition`）；共享 SO 不持有跨 NPC 可变运行时状态，每实例上下文由 `AttackContext` / `MoveContext` / `NavLinkContext` 承载 |
 | 容器与武器排他预约 | NPC 取用场景物品或搜索容器前，必须通过 `SceneItemManager` 进行 `Reserve` / `Release`，防止多个 NPC 争抢同一目标 |
 | 胜负判定入口唯一 | 击中/逮捕判定经 `NPCJudgmentManager` 仲裁；全刺客被捕（`wasCaptured: true`）触发 `GameManager.PlayerWin()`，刺客死亡（`wasCaptured: false`）不计为被捕胜利，VIP 死亡触发 `GameManager.EndGame()` |
+| 外观标签解耦与运行期清理 | `NPCAppearanceRandomizer` 仅通过 `AppearancePartTag`（`partId` + `kind`）匹配并开关身体/附件，禁止依赖 `GameObject.name` 硬编码前缀；组件以 `[DefaultExecutionOrder(-100)]` 早于 `NPCBase.Awake` 与 `XRHoverOutlineProxy.Awake` 执行，运行期先 `SetParent(null)` 再 `Destroy` 未选中视觉组及未启用叶子网格；`PolygonCity` 与 `PolygonGeneric` 骨骼/UV 材质不互通，必须按池隔离 |
 
 ---
 
@@ -36,13 +37,26 @@
   * `CitizenNPC`（9 状态）：分为 `Audience` 与 `Passerby`；支持 `enableItemDecoyActions` 诱饵行为（含 `CitizenItemPickupState` / `CitizenItemPlaceState`，去容器取放 `Normal` 物品并有概率直接离场，干扰玩家判断）；`CitizenAudience.controller` 与 `CitizenPasserby.controller` 补齐 `IsRunning` 奔跑动画过渡。
   * `PoliceNPC`：巡逻、警戒、追捕、停留、交互；`OnInteracted` 记录 `previousState` / `previousEnumState`，经 `FlexibleInteractedBehavior` 计时后在 `PoliceInteractedState` 恢复原状态；巡逻到点判定统一收口在 `PolicePatrolingState`。
   * `VipNPC`：核心保护目标，死亡即判定任务失败。
-* **行为策略集与动画（`Behaviors/`、`Animations/`）**：`ScriptableBehaviorBase` 派生移动（`PatrolPingPong`/`Sequential`/`Random`、`Wandering`、`Approaching`、`Rushing`，基于 `MoveContext`）、待机、攻击（`AssassinFlexibleAttackBehavior` 基于 `AttackContext` 管理连发计时与武器显隐）、恐慌（逃离/随机）、拾取（`CitizenItemPickupBehavior` / `AssassinWeaponPickupBehavior`，后者基于 `AssassinPersonalityProfile` 与 `WeightedRandomSelector` 对不重复武器类别执行加权随机选容器与选武器）、放置（`ScriptableItemPlaceBehavior` / `CitizenItemPlaceBehavior`）、安放炸弹、受交互（对 `Camera.main` 做判空保护）、撤离、NavLink 跳跃（`AssassinJumpNavLinkBehavior` 基于 `NavLinkContext` 持有协程句柄）；通过 `AnimationConstants.InteractPoseIndex`（`0` 蹲下 / `1` 站立）切换 `Generated/` 下的 `StandingRummage.anim`、`StandingPlace.anim`、`CrouchPlace.anim` 等动作。
+* **行为策略集与动画（`Behaviors/`、`Animations/`）**：`ScriptableBehaviorBase` 派生移动（`PatrolPingPong`/`Sequential`/`Random`、`Wandering`、`Approaching`、`Rushing`，基于 `MoveContext`）、待机、攻击（`AssassinFlexibleAttackBehavior` 基于 `AttackContext` 管理枪械连发计时、武器显隐及近战延迟结算：`EquipmentCategory.Melee` 触发 `MeleeAttack` 并按 `meleeHitDelay = 0.933f` 对齐 `Standing Torch Melee Attack.fbx` 30fps 第 28 帧结算伤害，中断退出或目标死亡时取消 `MeleeStrikePending`）、恐慌（逃离/随机）、拾取（`CitizenItemPickupBehavior` / `AssassinWeaponPickupBehavior`，后者基于 `AssassinPersonalityProfile` 与 `WeightedRandomSelector` 对不重复武器类别执行加权随机选容器与选武器）、放置（`ScriptableItemPlaceBehavior` / `CitizenItemPlaceBehavior`）、安放炸弹、受交互（对 `Camera.main` 做判空保护）、撤离、NavLink 跳跃（`AssassinJumpNavLinkBehavior` 基于 `NavLinkContext` 持有协程句柄）；`Assassin.controller` 新增 `MeleeAttack` Trigger 与状态（`AnyState -> MeleeAttack -> Idle`，绑定 `Human` Rig 的 `Standing Torch Melee Attack`）；通过 `AnimationConstants.InteractPoseIndex`（`0` 蹲下 / `1` 站立）切换 `Generated/` 下的 `StandingRummage.anim`、`StandingPlace.anim`、`CrouchPlace.anim` 等动作；全部动画剪辑已对齐脚部高度并重建 `Scenes/Defence/` 下三套 NavMesh。
 
 ### 3. 装备、容器、标记与描边
 
 * **装备与容器（`Equipment/`、`Item/SearchableObject/`）**：`ItemObject` + `ScriptableEquipmentBase` 派生枪械（射线检测 + 恐慌广播）、近战与炸弹（`TimedBomb`/`Grenade` 范围伤害 + 恐慌）；`SearchableObject` 支持 `SearchableHeightType`（`Low` / `Standing` / `AutoByHeight`）区分蹲/站交互姿态，提供碰撞体表面最近点寻路与边缘范围判定以适配大型容器，并在可用武器查询中排除 `IsPlanted == true` 的已启动炸弹；`SceneItemManager` 提供加权容器预约（`TryReserveWeightedSearchableObjectWithWeapon`）、排他放置预约（`TryReserveRandomSearchableObjectForPlacement` 支持 `excludedSearchable` 优先避开源容器且支持空容器），并在 `NPCBase.Die` 时调用 `ReleaseAllReservations` 释放预约。
 * **逮捕与标记（`Combat/`、`SuspectMark/`）**：`NPCJudgmentManager` 处理泰瑟枪命中仲裁（`SuspectArrested` / `VictoryConditionMet` / `InnocentHit`）；`SuspectMarkInteractor` 基于 XRI 射线长按充能，在 `SuspectMarkManager` 管理上限 5 个、30 秒自动过期的头顶标记。
-* **URP VR 描边（`OutlineEffect/`、`XRHoverOutlineProxy`）**：`OutlineRendererFeature` + `OutlineRenderPass` 同时实现 RenderGraph 与非 RenderGraph 路径，通过 `depthSlice = -1` 适配 VR Single-Pass Instanced。
+* **URP VR 描边（`OutlineEffect/`、`XRHoverOutlineProxy`）**：`OutlineRendererFeature` + `OutlineRenderPass` 同时实现 RenderGraph 与非 RenderGraph 路径，通过 `depthSlice = -1` 适配 VR Single-Pass Instanced。`OutlineRenderPass` 直接绘制 `OutlineObjects` 内的全部 `Renderer`（不检查 `activeInHierarchy`），动态切换部件时需脱离层级并销毁隐藏叶子网格。
+
+### 4. 模块化外观随机系统与资产分发（`Appearance/`、`Prefab/Visuals/`、`SOAssetData/Appearance/`）
+
+* **核心组件（命名空间 `TeamDefence.Appearance`）**：
+  * `NPCAppearanceModels`：定义 `NPCGender`、`AppearanceAttachmentSlot`（`Hair` / `Headwear` / `Facewear` / `FacialHair`）、`AppearanceBodyEntry`、`AppearanceAttachmentEntry`、`AppearanceVariantPool` 与 `AppearanceSelectionResult`。
+  * `NPCAppearanceSelector`：纯 C# 确定性选择器，以固定种子 `System.Random` 驱动 `WeightedRandomSelector`，执行白名单、男性胡须限定与 `hidesHair` 帽子遮发互斥规则。
+  * `NPCAppearanceProfile` / `NPCAppearanceRandomizer` / `AppearancePartTag`：`Randomizer` 通过 `appearanceSeed` 应用选中的视觉组、身体、同包 `Alts` 材质与头/面部挂件，并经 `HumanBodyBones.RightHand`（回退 `"Hand_R"`）同步 `itemHoldPoint` / `weaponHoldPoint`。
+* **视觉底座与 Profile 映射**：
+  * `NPCVisual_PolygonCity.prefab`（9 `Body`）与 `NPCVisual_PolygonGeneric.prefab`（18 `Body` + 27 `Attachment`，含 `Head` 下预挂附件）。
+  * `Profile_Civilian.asset`：`CitizenAudience` / `CitizenPasserby` / `Assassin` / `AssassinBoomer` / `AssassinWithGun` 共用（双视觉槽位，剔除 `Prisoner`/`Jumpsuit`/`Peasent`/`Skeleton`/`Robot`/`Space`/`Charred`/`Underwear`，防止外观泄露刺客身份）。
+  * `Profile_Police.asset`：`Police` / `Police2`（单槽位 `PolygonCity` 男女警察，固定原版材质 `PolygonCity_01_A`，`Police2` 已补齐 `Police.controller`）。
+  * `Profile_VIP.asset`：`VIP`（单槽位 `Character_BusinessMan_Suit` / `Character_BusinessWoman`，`VIP.controller` 已迁至视觉子模型）。
+* **第三方资产分发**：`.gitignore` 已忽略 `Assets/Synty/` 与 `Assets/Synty.meta`；团队需导入同一份 `.unitypackage` 保证 `.meta` GUID 一致，且禁止直接修改包内原始文件。
 
 ---
 
@@ -54,7 +68,7 @@
   - `GameManager` 与 `NPCManager` 使用了 `DontDestroyOnLoad`，从 `Lobby` 反复进出 `Defence` 场景会产生残留或引用丢失。
   - `OutlineRendererFeature` 全局仅有一个 `m_CurrentOwner` 和 `OutlineObjects` 数组，XR 双手同时/交替 Hover 不同物体会相互覆盖。
 - **下一步开发计划（已确认）**：
-  - **`Team_Defence` 接入 NGO 网络同步**：将当前纯单机的 NPC 状态、嫌疑标记（`SuspectMarkManager`）、泰瑟枪命中仲裁（`NPCJudgmentManager`）、武器/容器预约（`SceneItemManager`）与胜负结算改造为支持多人联机同步，同时在 `NetworkSceneManager.SceneListEnum` 中补齐 `Defence`。
+  - **`Team_Defence` 接入 NGO 网络同步**：将当前纯单机的 NPC 状态、嫌疑标记（`SuspectMarkManager`）、泰瑟枪命中仲裁（`NPCJudgmentManager`）、武器/容器预约（`SceneItemManager`）与胜负结算改造为支持多人联机同步，同时在 `NetworkSceneManager.SceneListEnum` 中补齐 `Defence`；NPC 外观可通过同步 `NPCAppearanceRandomizer.appearanceSeed` 在各端还原一致造型。
   - 联机化前置必改项：移除 `GameManager` / `NPCManager` 的 `DontDestroyOnLoad`，并修复 `OutlineRendererFeature` 多人/双手 Hover 相互覆盖的问题。
 
 ---

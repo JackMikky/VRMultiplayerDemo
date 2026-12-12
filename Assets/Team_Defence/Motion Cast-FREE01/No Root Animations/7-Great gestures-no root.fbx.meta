@@ -28,7 +28,7 @@ ModelImporter:
     resampleCurves: 1
     optimizeGameObjects: 0
     removeConstantScaleCurves: 1
-    motionNodeName: <Root Transform>
+    motionNodeName: 
     animationImportErrors: 
     animationImportWarnings: 
     animationRetargetingWarnings: 
@@ -46,12 +46,12 @@ ModelImporter:
     - serializedVersion: 16
       name: 7-Great gestures-NR
       takeName: 7-Great gestures-NR
-      internalID: 0
+      internalID: -5146734132783857442
       firstFrame: 1
       lastFrame: 697
       wrapMode: 0
       orientationOffsetY: 0
-      level: 0
+      level: 0.028
       cycleOffset: 0
       loop: 0
       hasAdditiveReferencePose: 0

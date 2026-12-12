@@ -1,0 +1,244 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 5271d2281293e8748a0a750371f92622, type: 3}
+  m_Name: Profile_Civilian
+  m_EditorClassIdentifier: Assembly-CSharp::TeamDefence.Appearance.NPCAppearanceProfile
+  pools:
+  - poolName: PolygonCity
+    poolWeight: 0.7
+    bodies:
+    - partName: Character_BusinessMan_Shirt
+      gender: 1
+      weight: 1
+    - partName: Character_BusinessMan_Suit
+      gender: 1
+      weight: 1
+    - partName: Character_Male_Hoodie
+      gender: 1
+      weight: 1
+    - partName: Character_Male_Jacket
+      gender: 1
+      weight: 1
+    - partName: Character_BusinessWoman
+      gender: 2
+      weight: 1
+    - partName: Character_Female_Coat
+      gender: 2
+      weight: 1
+    - partName: Character_Female_Jacket
+      gender: 2
+      weight: 1
+    materials:
+    - {fileID: 2100000, guid: 62e25ef75a2216f418d06453c9ad15cb, type: 2}
+    - {fileID: 2100000, guid: a8e32d2cd442e564aa46c99f0ae7c0c8, type: 2}
+    - {fileID: 2100000, guid: c01b7c8cb1175b54aab24b670c2d58dd, type: 2}
+    - {fileID: 2100000, guid: 49ef76ea47782eb4b93ac08b234fd6c3, type: 2}
+    - {fileID: 2100000, guid: ee26ded8aeae32044836748251f93891, type: 2}
+    - {fileID: 2100000, guid: f145fd98abc7a354f83c3a2e8df80a75, type: 2}
+    - {fileID: 2100000, guid: 97942cb5527e6f24eb8b8f5c86f8744d, type: 2}
+    - {fileID: 2100000, guid: ae4870cba172f524491e4431ce936a9d, type: 2}
+    - {fileID: 2100000, guid: ac4517348fefb604bbf10afeb378a491, type: 2}
+    - {fileID: 2100000, guid: ee5d59fcc8497a641905c26644c20880, type: 2}
+    - {fileID: 2100000, guid: 912f300affe60c543ac3ac40ef980902, type: 2}
+    - {fileID: 2100000, guid: bb694a94be4a3c64ca9ef44c62415782, type: 2}
+    materialVariantCount: 0
+    hairChance: 0
+    headwearChance: 0
+    facewearChance: 0
+    facialHairChance: 0
+    attachments: []
+  - poolName: PolygonGeneric
+    poolWeight: 1
+    bodies:
+    - partName: SM_Gen_Chr_Street_Male_01
+      gender: 1
+      weight: 1
+    - partName: SM_Gen_Chr_Street_Male_02
+      gender: 1
+      weight: 1
+    - partName: SM_Gen_Chr_Street_Male_03
+      gender: 1
+      weight: 1
+    - partName: SM_Gen_Chr_Street_Male_04
+      gender: 1
+      weight: 1
+    - partName: SM_Gen_Chr_Business_Male_01
+      gender: 1
+      weight: 1
+    - partName: SM_Gen_Chr_Street_Female_01
+      gender: 2
+      weight: 1
+    - partName: SM_Gen_Chr_Street_Female_02
+      gender: 2
+      weight: 1
+    - partName: SM_Gen_Chr_Street_Female_03
+      gender: 2
+      weight: 1
+    - partName: SM_Gen_Chr_Street_Female_04
+      gender: 2
+      weight: 1
+    - partName: SM_Gen_Chr_Business_Female_01
+      gender: 2
+      weight: 1
+    materials:
+    - {fileID: 2100000, guid: 1f6edb5992e4e984984c78d3aaf59978, type: 2}
+    - {fileID: 2100000, guid: 56c2ce0e88ed0574e9e9a20150967a27, type: 2}
+    - {fileID: 2100000, guid: 003a3ad6605dc2f4cbf121d8dafecb97, type: 2}
+    - {fileID: 2100000, guid: a2f60fe228f9e874580a13729fe7349f, type: 2}
+    - {fileID: 2100000, guid: e84b8831d3c6e2a41bea99b972582cd2, type: 2}
+    - {fileID: 2100000, guid: 8e23b343e1317c042adbeddb83eff76e, type: 2}
+    - {fileID: 2100000, guid: 2c8da63484b4e9142a4b822e5c3daf57, type: 2}
+    - {fileID: 2100000, guid: 7bf2755b3434c434488b9f3b96ee3637, type: 2}
+    - {fileID: 2100000, guid: dc2400e7bec500841b343cfd7aa0e45e, type: 2}
+    - {fileID: 2100000, guid: 045fd5a88cadd6a468f27632c751c7b2, type: 2}
+    - {fileID: 2100000, guid: e9fc825d478598f4b9aa8700d6a296a7, type: 2}
+    materialVariantCount: 0
+    hairChance: 0.85
+    headwearChance: 0.25
+    facewearChance: 0.2
+    facialHairChance: 0.35
+    attachments:
+    - partName: SM_Gen_Chr_Attach_Hair_01
+      slot: 0
+      allowedGender: 0
+      hidesHair: 0
+      weight: 1
+    - partName: SM_Gen_Chr_Attach_Hair_01_alt
+      slot: 0
+      allowedGender: 0
+      hidesHair: 0
+      weight: 1
+    - partName: SM_Gen_Chr_Attach_Hair_02
+      slot: 0
+      allowedGender: 0
+      hidesHair: 0
+      weight: 1
+    - partName: SM_Gen_Chr_Attach_Hair_03
+      slot: 0
+      allowedGender: 0
+      hidesHair: 0
+      weight: 1
+    - partName: SM_Gen_Chr_Attach_Hair_04
+      slot: 0
+      allowedGender: 0
+      hidesHair: 0
+      weight: 1
+    - partName: SM_Gen_Chr_Attach_Hair_05
+      slot: 0
+      allowedGender: 0
+      hidesHair: 0
+      weight: 1
+    - partName: SM_Gen_Chr_Attach_Hair_06
+      slot: 0
+      allowedGender: 0
+      hidesHair: 0
+      weight: 1
+    - partName: SM_Gen_Chr_Attach_Hair_07
+      slot: 0
+      allowedGender: 0
+      hidesHair: 0
+      weight: 1
+    - partName: SM_Gen_Chr_Attach_Hair_08
+      slot: 0
+      allowedGender: 0
+      hidesHair: 0
+      weight: 1
+    - partName: SM_Gen_Chr_Attach_Hair_09
+      slot: 0
+      allowedGender: 0
+      hidesHair: 0
+      weight: 1
+    - partName: SM_Gen_Chr_Attach_Hair_09_alt
+      slot: 0
+      allowedGender: 0
+      hidesHair: 0
+      weight: 1
+    - partName: SM_Gen_Chr_Attach_Hair_10
+      slot: 0
+      allowedGender: 0
+      hidesHair: 0
+      weight: 1
+    - partName: SM_Gen_Chr_Attach_Hair_11
+      slot: 0
+      allowedGender: 0
+      hidesHair: 0
+      weight: 1
+    - partName: SM_Gen_Chr_Attach_Bun_01
+      slot: 0
+      allowedGender: 2
+      hidesHair: 0
+      weight: 1
+    - partName: SM_Gen_Chr_Attach_Ponytail_01
+      slot: 0
+      allowedGender: 2
+      hidesHair: 0
+      weight: 1
+    - partName: SM_Gen_Chr_Attach_Beanie_01
+      slot: 1
+      allowedGender: 0
+      hidesHair: 1
+      weight: 1
+    - partName: SM_Gen_Chr_Attach_Hat_01
+      slot: 1
+      allowedGender: 0
+      hidesHair: 1
+      weight: 1
+    - partName: SM_Gen_Chr_Attach_Hat_02
+      slot: 1
+      allowedGender: 0
+      hidesHair: 1
+      weight: 1
+    - partName: SM_Gen_Chr_Attach_Hood_01
+      slot: 1
+      allowedGender: 0
+      hidesHair: 1
+      weight: 1
+    - partName: SM_Gen_Chr_Attach_Sunglasses_01
+      slot: 2
+      allowedGender: 0
+      hidesHair: 0
+      weight: 1
+    - partName: SM_Gen_Chr_Attach_Headset_01
+      slot: 2
+      allowedGender: 0
+      hidesHair: 0
+      weight: 1
+    - partName: SM_Gen_Chr_Attach_Headset_01_alt
+      slot: 2
+      allowedGender: 0
+      hidesHair: 0
+      weight: 1
+    - partName: SM_Gen_Chr_Attach_Headset_02
+      slot: 2
+      allowedGender: 0
+      hidesHair: 0
+      weight: 1
+    - partName: SM_Gen_Chr_Attach_Beard_01
+      slot: 3
+      allowedGender: 1
+      hidesHair: 0
+      weight: 1
+    - partName: SM_Gen_Chr_Attach_Beard_02
+      slot: 3
+      allowedGender: 1
+      hidesHair: 0
+      weight: 1
+    - partName: SM_Gen_Chr_Attach_Chops_01
+      slot: 3
+      allowedGender: 1
+      hidesHair: 0
+      weight: 1
+    - partName: SM_Gen_Chr_Attach_Moustache_01
+      slot: 3
+      allowedGender: 1
+      hidesHair: 0
+      weight: 1

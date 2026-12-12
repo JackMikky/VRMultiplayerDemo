@@ -29,7 +29,7 @@ ModelImporter:
     resampleCurves: 1
     optimizeGameObjects: 0
     removeConstantScaleCurves: 1
-    motionNodeName: <Root Transform>
+    motionNodeName: 
     animationImportErrors: 
     animationImportWarnings: 
     animationRetargetingWarnings: 
@@ -47,12 +47,12 @@ ModelImporter:
     - serializedVersion: 16
       name: 11-Bored guy looks at the time on his watch-NR
       takeName: 11-Bored guy looks at the time on his watch-NR
-      internalID: 0
+      internalID: -1370562056411232024
       firstFrame: 1
       lastFrame: 243
       wrapMode: 0
       orientationOffsetY: 0
-      level: 0
+      level: 0.028
       cycleOffset: 0
       loop: 0
       hasAdditiveReferencePose: 0
