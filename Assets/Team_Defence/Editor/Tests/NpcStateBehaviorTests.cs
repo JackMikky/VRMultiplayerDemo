@@ -176,7 +176,7 @@ public class NpcStateBehaviorTests
         Assert.AreEqual(1, gunAsset.UseCount, "Must not fire subsequent shots at a dead target.");
         Assert.IsTrue(gunCtx.IsFinished);
 
-        // 2. Melee weapon only attacks once on Enter and marks finished
+        // 2. Melee weapon delays hit until meleeHitDelay (~frame 28), hits once, and cancels on Exit/death
         var liveTarget = CreateNpc<CitizenNPC>("LiveTarget");
         InvokeAwake(liveTarget);
         var meleeAsset = CreateEquipment(EquipmentCategory.Melee);
@@ -185,12 +185,34 @@ public class NpcStateBehaviorTests
         float meleeTime = 0f;
         var meleeCtx = new AttackContext(meleeAssassin, () => meleeTime);
         sharedBehavior.Enter(meleeCtx);
-        Assert.AreEqual(1, meleeAsset.UseCount);
+        Assert.AreEqual(0, meleeAsset.UseCount, "Melee hit must wait until meleeHitDelay.");
+        Assert.IsTrue(meleeCtx.MeleeStrikePending);
+        Assert.IsFalse(meleeCtx.IsFinished);
+
+        meleeTime = sharedBehavior.MeleeHitDelay * 0.5f;
+        sharedBehavior.Tick(meleeCtx);
+        Assert.AreEqual(0, meleeAsset.UseCount, "Melee hit must not trigger before meleeHitDelay.");
+
+        meleeTime = sharedBehavior.MeleeHitDelay;
+        sharedBehavior.Tick(meleeCtx);
+        Assert.AreEqual(1, meleeAsset.UseCount, "Melee hit must trigger once meleeHitDelay elapses.");
+        Assert.IsFalse(meleeCtx.MeleeStrikePending);
         Assert.IsTrue(meleeCtx.IsFinished);
 
         meleeTime = 2.0f;
         sharedBehavior.Tick(meleeCtx);
-        Assert.AreEqual(1, meleeAsset.UseCount, "Melee equipment must not repeat gun burst shots.");
+        Assert.AreEqual(1, meleeAsset.UseCount, "Melee equipment must not repeat attacks.");
+
+        // Interrupting before meleeHitDelay must cancel pending strike
+        var cancelledMeleeAsset = CreateEquipment(EquipmentCategory.Melee);
+        var cancelledAssassin = CreateEquippedAssassin("CancelledMeleeAssassin", sharedBehavior, cancelledMeleeAsset, liveTarget.transform, out _, out _);
+        float cancelTime = 0f;
+        var cancelCtx = new AttackContext(cancelledAssassin, () => cancelTime);
+        sharedBehavior.Enter(cancelCtx);
+        sharedBehavior.Exit(cancelCtx);
+        cancelTime = 2.0f;
+        sharedBehavior.Tick(cancelCtx);
+        Assert.AreEqual(0, cancelledMeleeAsset.UseCount, "Exiting before meleeHitDelay must cancel the pending strike.");
     }
 
     [Test]
