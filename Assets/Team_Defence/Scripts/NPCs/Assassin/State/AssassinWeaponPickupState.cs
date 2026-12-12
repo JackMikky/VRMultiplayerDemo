@@ -8,6 +8,8 @@ public class AssassinWeaponPickupState : IState
     private const float NavMeshSampleDistance = 2.5f;
     private const float DefaultPickupDuration = 7.2f;
     private const float DefaultStandingPickupDuration = 6.0f;
+    private const float DefaultPlantingDuration = 6.2f;
+    private const float DefaultStandingPlantingDuration = 5.4f;
     private const float StandingRecoveryDuration = 0.25f;
 
     private readonly AssassinNPC npc;
@@ -16,11 +18,51 @@ public class AssassinWeaponPickupState : IState
     private float nextPathUpdateTime;
     private float pickupStartTime;
     private bool isStandingUp;
+    private bool plantedBombInSourceContainer;
+    private bool isDirectBombPlanting;
+    private ItemObject pendingWeapon;
     private float standUpEndTime;
+
+    public bool IsDirectBombPlanting => isDirectBombPlanting;
+    public ItemObject PendingWeapon => pendingWeapon;
+    public int ActiveInteractionAnimationHash => isDirectBombPlanting
+        ? AnimationConstants.IsPlanting
+        : AnimationConstants.IsPicking;
 
     public AssassinWeaponPickupState(AssassinNPC npc)
     {
         this.npc = npc;
+    }
+
+    public bool PrepareReachedContainerAction(SearchableObject searchable)
+    {
+        pendingWeapon = null;
+        isDirectBombPlanting = false;
+
+        if (searchable == null)
+        {
+            return false;
+        }
+
+        IReadOnlyList<ItemObject> availableWeapons = searchable.GetAvailableWeapons();
+        if (availableWeapons == null || availableWeapons.Count == 0)
+        {
+            return false;
+        }
+
+        ItemObject selectedWeapon = PickCandidateWeapon(availableWeapons);
+        if (selectedWeapon == null)
+        {
+            return false;
+        }
+
+        pendingWeapon = selectedWeapon;
+        isDirectBombPlanting = selectedWeapon is BombItemObject bombItem
+            && bombItem.TimedBombAsset != null
+            && npc.WeaponPickupBehavior != null
+            && npc.WeaponPickupBehavior.ShouldPlantBombInSourceContainer();
+
+        return true;
     }
 
     public void Enter()
@@ -30,6 +72,9 @@ public class AssassinWeaponPickupState : IState
         nextPathUpdateTime = 0f;
         pickupStartTime = 0f;
         isStandingUp = false;
+        plantedBombInSourceContainer = false;
+        isDirectBombPlanting = false;
+        pendingWeapon = null;
         standUpEndTime = 0f;
 
         npc.SetNavigationMode(useAgent: true);
@@ -50,7 +95,14 @@ public class AssassinWeaponPickupState : IState
         {
             if (Time.time >= standUpEndTime)
             {
-                npc.ResumeAfterWeaponPickup();
+                if (plantedBombInSourceContainer)
+                {
+                    npc.ResumeAfterSourceBombPlant();
+                }
+                else
+                {
+                    npc.ResumeAfterWeaponPickup();
+                }
             }
             return;
         }
@@ -87,6 +139,18 @@ public class AssassinWeaponPickupState : IState
 
         if (HasReachedWeapon())
         {
+            if (pickupStartTime == 0f)
+            {
+                if (!PrepareReachedContainerAction(targetSearchableObject))
+                {
+                    ReleaseTarget();
+                    nextSearchTime = Time.time + npc.WeaponSearchInterval;
+                    return;
+                }
+
+                pickupStartTime = Time.time;
+            }
+
             npc.Agent.isStopped = true;
             npc.LookAtTarget(targetSearchableObject.transform);
             npc.ResetMovementAnimationFlags();
@@ -94,18 +158,12 @@ public class AssassinWeaponPickupState : IState
             {
                 npc.Anim.SetBool(AnimationConstants.IsIdling, true);
                 npc.Anim.SetInteger(AnimationConstants.InteractPoseIndex, targetSearchableObject.InteractionPoseIndex);
-                npc.Anim.SetBool(AnimationConstants.IsPicking, true);
+                npc.Anim.SetBool(AnimationConstants.IsPicking, !isDirectBombPlanting);
+                npc.Anim.SetBool(AnimationConstants.IsPlanting, isDirectBombPlanting);
             }
 
-            if (pickupStartTime == 0f)
-            {
-                pickupStartTime = Time.time;
-            }
-
-            float pickupDuration = npc.WeaponPickupBehavior != null
-                ? npc.WeaponPickupBehavior.GetPickupDuration(targetSearchableObject)
-                : (targetSearchableObject.UsesStandingPose ? DefaultStandingPickupDuration : DefaultPickupDuration);
-            if (Time.time - pickupStartTime < pickupDuration)
+            float actionDuration = GetActiveActionDuration(targetSearchableObject);
+            if (Time.time - pickupStartTime < actionDuration)
             {
                 return;
             }
@@ -113,28 +171,34 @@ public class AssassinWeaponPickupState : IState
             if (targetSearchableObject != null)
             {
                 bool usedStandingPose = targetSearchableObject.UsesStandingPose;
-                ItemObject weapon = SelectBestWeapon(targetSearchableObject);
-                if (weapon != null)
+
+                if (isDirectBombPlanting)
                 {
-                    if (npc.TryEquipWeapon(weapon))
+                    if (pendingWeapon is BombItemObject bombItem
+                        && bombItem.Plant(targetSearchableObject.transform, npc.transform))
                     {
                         ReleaseTarget();
-
-                        if (npc.Anim != null)
-                        {
-                            npc.Anim.SetBool(AnimationConstants.IsPicking, false);
-                        }
-
-                        isStandingUp = true;
-                        float recoveryDuration = usedStandingPose
-                            ? Mathf.Min(npc.StandUpDuration, StandingRecoveryDuration)
-                            : npc.StandUpDuration;
-                        standUpEndTime = Time.time + recoveryDuration;
+                        plantedBombInSourceContainer = true;
+                        EnterStandingRecovery(usedStandingPose);
                         return;
                     }
+                }
+                else
+                {
+                    ItemObject weapon = ConsumePreparedWeapon(targetSearchableObject);
+                    if (weapon != null)
+                    {
+                        if (npc.TryEquipWeapon(weapon))
+                        {
+                            npc.SetLastWeaponSourceContainer(targetSearchableObject);
+                            ReleaseTarget();
+                            EnterStandingRecovery(usedStandingPose);
+                            return;
+                        }
 
-                    targetSearchableObject.AddItem(weapon);
-                    weapon.SetEnabled(false);
+                        targetSearchableObject.AddItem(weapon);
+                        weapon.SetEnabled(false);
+                    }
                 }
             }
 
@@ -168,6 +232,7 @@ public class AssassinWeaponPickupState : IState
         if (npc.Anim != null)
         {
             npc.Anim.SetBool(AnimationConstants.IsPicking, false);
+            npc.Anim.SetBool(AnimationConstants.IsPlanting, false);
             npc.Anim.SetInteger(AnimationConstants.InteractPoseIndex, 0);
         }
 
@@ -263,9 +328,40 @@ public class AssassinWeaponPickupState : IState
             targetSearchableObject = null;
         }
         pickupStartTime = 0f;
+        isDirectBombPlanting = false;
+        pendingWeapon = null;
     }
 
-    private ItemObject SelectBestWeapon(SearchableObject searchable)
+    private void EnterStandingRecovery(bool usedStandingPose)
+    {
+        if (npc.Anim != null)
+        {
+            npc.Anim.SetBool(AnimationConstants.IsPicking, false);
+            npc.Anim.SetBool(AnimationConstants.IsPlanting, false);
+        }
+
+        isStandingUp = true;
+        float recoveryDuration = usedStandingPose
+            ? Mathf.Min(npc.StandUpDuration, StandingRecoveryDuration)
+            : npc.StandUpDuration;
+        standUpEndTime = Time.time + recoveryDuration;
+    }
+
+    private float GetActiveActionDuration(SearchableObject searchable)
+    {
+        if (isDirectBombPlanting)
+        {
+            return npc.BombPlantBehavior != null
+                ? npc.BombPlantBehavior.GetPlantingDuration(searchable)
+                : (searchable != null && searchable.UsesStandingPose ? DefaultStandingPlantingDuration : DefaultPlantingDuration);
+        }
+
+        return npc.WeaponPickupBehavior != null
+            ? npc.WeaponPickupBehavior.GetPickupDuration(searchable)
+            : (searchable != null && searchable.UsesStandingPose ? DefaultStandingPickupDuration : DefaultPickupDuration);
+    }
+
+    private ItemObject ConsumePreparedWeapon(SearchableObject searchable)
     {
         IReadOnlyList<ItemObject> availableWeapons = searchable.GetAvailableWeapons();
         if (availableWeapons == null || availableWeapons.Count == 0)
@@ -273,9 +369,9 @@ public class AssassinWeaponPickupState : IState
             return null;
         }
 
-        ItemObject selectedWeapon = npc.WeaponPickupBehavior != null
-            ? npc.WeaponPickupBehavior.SelectBestWeapon(npc, availableWeapons)
-            : availableWeapons.FirstOrDefault(item => item != null);
+        ItemObject selectedWeapon = pendingWeapon != null && availableWeapons.Contains(pendingWeapon)
+            ? pendingWeapon
+            : PickCandidateWeapon(availableWeapons);
 
         if (selectedWeapon != null)
         {
@@ -283,5 +379,12 @@ public class AssassinWeaponPickupState : IState
         }
 
         return selectedWeapon;
+    }
+
+    private ItemObject PickCandidateWeapon(IReadOnlyList<ItemObject> availableWeapons)
+    {
+        return npc.WeaponPickupBehavior != null
+            ? npc.WeaponPickupBehavior.SelectBestWeapon(npc, availableWeapons)
+            : availableWeapons.FirstOrDefault(item => item != null);
     }
 }

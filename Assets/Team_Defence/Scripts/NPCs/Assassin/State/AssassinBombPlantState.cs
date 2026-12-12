@@ -67,12 +67,6 @@ public class AssassinBombPlantState : IState
             return;
         }
 
-        if (targetSearchableObject != null && !targetSearchableObject.HasWeaponItems())
-        {
-            ReleaseTarget();
-            nextSearchTime = Time.time + npc.BombSearchInterval;
-        }
-
         if (targetSearchableObject == null)
         {
             npc.Agent.isStopped = true;
@@ -113,6 +107,7 @@ public class AssassinBombPlantState : IState
             {
                 bool usedStandingPose = targetSearchableObject.UsesStandingPose;
                 npc.BombPlantBehavior?.PlantBomb(npc, targetSearchableObject);
+                npc.ClearLastWeaponSourceContainer();
                 ReleaseTarget();
 
                 if (npc.Anim != null)
@@ -184,7 +179,10 @@ public class AssassinBombPlantState : IState
             return;
         }
 
-        if (!manager.TryReserveRandomSearchableObjectWithWeapon(npc, out targetSearchableObject))
+        if (!manager.TryReserveRandomSearchableObjectForPlacement(
+                npc,
+                out targetSearchableObject,
+                excludedSearchable: npc.LastWeaponSourceContainer))
         {
             Debug.Log($"[{npc.name}] No available searchable objects found for bomb planting.");
             return;

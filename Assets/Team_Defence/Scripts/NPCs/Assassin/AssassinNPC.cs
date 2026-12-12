@@ -215,9 +215,33 @@ public class AssassinNPC : NPCBase
         }
     }
 
+    public SearchableObject LastWeaponSourceContainer { get; private set; }
+
+    public void SetLastWeaponSourceContainer(SearchableObject container)
+    {
+        LastWeaponSourceContainer = container;
+    }
+
+    public void ClearLastWeaponSourceContainer()
+    {
+        LastWeaponSourceContainer = null;
+    }
+
     public void ResumeAfterWeaponPickup()
     {
+        if (currentEquipment is BombItemObject bombItem && bombItem.TimedBombAsset != null)
+        {
+            ChangeToState(BombPlantState, AssassinState.BombPlanting);
+            return;
+        }
+
         ChangeToState(WanderingState, AssassinState.Wandering);
+    }
+
+    public void ResumeAfterSourceBombPlant()
+    {
+        ClearLastWeaponSourceContainer();
+        ChangeToState(LeavingState, AssassinState.Leaving);
     }
 
     protected override void OnUpdate()

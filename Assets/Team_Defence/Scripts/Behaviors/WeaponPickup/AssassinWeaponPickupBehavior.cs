@@ -5,6 +5,12 @@ using UnityEngine;
 [CreateAssetMenu(fileName = "NewAssassinWeaponPickup", menuName = BehaviorConstants.PickupBehaviorMenuName + "AssassinWeaponPickup")]
 public class AssassinWeaponPickupBehavior : ScriptablePickupBehavior
 {
+    [Header("Bomb Handling After Selection")]
+    [Tooltip("Probability [0..1] that an assassin arms a picked TimedBomb directly inside the source container instead of relocating to another container.")]
+    [SerializeField, Range(0f, 1f)] private float directPlantInSourceContainerChance = 0.5f;
+
+    public float DirectPlantInSourceContainerChance => directPlantInSourceContainerChance;
+
     public override void Enter(NPCBase npc)
     {
     }
@@ -50,6 +56,22 @@ public class AssassinWeaponPickupBehavior : ScriptablePickupBehavior
         }
 
         return totalWeight;
+    }
+
+    public override bool ShouldPlantBombInSourceContainer(float? rollOverride = null)
+    {
+        if (directPlantInSourceContainerChance <= 0f)
+        {
+            return false;
+        }
+
+        if (directPlantInSourceContainerChance >= 1f)
+        {
+            return true;
+        }
+
+        float roll = rollOverride ?? UnityEngine.Random.value;
+        return roll < directPlantInSourceContainerChance;
     }
 
     public override ItemObject SelectBestWeapon(NPCBase npc, IReadOnlyList<ItemObject> availableWeapons)
