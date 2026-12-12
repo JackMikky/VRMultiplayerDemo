@@ -207,9 +207,30 @@ public abstract class NPCBase : MonoBehaviour, IDamageable
     {
         if (anim == null) return;
 
-        anim.SetBool(AnimationConstants.IsWalking, false);
-        anim.SetBool(AnimationConstants.IsRunning, false);
-        anim.SetBool(AnimationConstants.IsIdling, false);
+        SetBoolIfExists(AnimationConstants.IsWalking, false);
+        SetBoolIfExists(AnimationConstants.IsRunning, false);
+        SetBoolIfExists(AnimationConstants.IsIdling, false);
+    }
+
+    private System.Collections.Generic.HashSet<int> animParameterHashes;
+
+    /// <summary>
+    /// Set a bool parameter only if the Animator Controller defines it (different NPC controllers have different parameters).
+    /// </summary>
+    public void SetBoolIfExists(int hash, bool value)
+    {
+        if (anim == null || anim.runtimeAnimatorController == null) return;
+
+        if (animParameterHashes == null)
+        {
+            animParameterHashes = new System.Collections.Generic.HashSet<int>();
+            foreach (AnimatorControllerParameter p in anim.parameters)
+            {
+                animParameterHashes.Add(p.nameHash);
+            }
+        }
+
+        if (animParameterHashes.Contains(hash)) anim.SetBool(hash, value);
     }
 
     /// <summary>
