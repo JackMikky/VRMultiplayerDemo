@@ -12,8 +12,7 @@ GameObject:
   - component: {fileID: 7650855567913289248}
   - component: {fileID: 1680975469385841857}
   - component: {fileID: 48055099341427816}
-  - component: {fileID: 159142052862038825}
-  - component: {fileID: 1665940620294435505}
+  - component: {fileID: 2883624524920362031}
   m_Layer: 0
   m_Name: Scearchable_Garbage_Bag
   m_TagString: SearchableObject
@@ -115,8 +114,8 @@ MonoBehaviour:
   searchableItems: []
   allowDuplicateWeaponPrefabs: 0
   limitOneWeaponPerCategory: 0
---- !u!135 &159142052862038825
-SphereCollider:
+--- !u!136 &2883624524920362031
+CapsuleCollider:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
   m_PrefabInstance: {fileID: 0}
@@ -133,26 +132,8 @@ SphereCollider:
   m_IsTrigger: 0
   m_ProvidesContacts: 0
   m_Enabled: 1
-  serializedVersion: 3
-  m_Radius: 0.25
-  m_Center: {x: 0.0015177429, y: 0.041386522, z: -0.0009588674}
---- !u!114 &1665940620294435505
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 2389752134854118228}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 1e3fdca004f2d45fe8abbed571a8abd5, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: Unity.AI.Navigation::Unity.AI.Navigation.NavMeshModifier
-  m_SerializedVersion: 0
-  m_OverrideArea: 1
-  m_Area: 1
-  m_OverrideGenerateLinks: 0
-  m_GenerateLinks: 0
-  m_IgnoreFromBuild: 0
-  m_ApplyToChildren: 1
-  m_AffectedAgents: ffffffff
+  serializedVersion: 2
+  m_Radius: 0.28207734
+  m_Height: 0.6011003
+  m_Direction: 1
+  m_Center: {x: 0.0015177429, y: 0.022913694, z: -0.0009588599}

@@ -35125,6 +35125,11 @@ PrefabInstance:
       value: 
       objectReference: {fileID: 7230835406997364563, guid: c5a46552fd5a5ea4d8dbd3c40c43eb20,
         type: 3}
+    - target: {fileID: 1665940620294435505, guid: 24bb8a7dee3c830419210ce0f89d0d8b,
+        type: 3}
+      propertyPath: m_IgnoreFromBuild
+      value: 1
+      objectReference: {fileID: 0}
     - target: {fileID: 1733266443251843131, guid: 24bb8a7dee3c830419210ce0f89d0d8b,
         type: 3}
       propertyPath: m_LocalPosition.x
