@@ -47,12 +47,12 @@ ModelImporter:
     - serializedVersion: 16
       name: 6-Threatening to kill-NR
       takeName: 6-Threatening to kill-NR
-      internalID: 0
+      internalID: -4968935184065118241
       firstFrame: 1
       lastFrame: 213
       wrapMode: 0
       orientationOffsetY: 0
-      level: 0
+      level: 0.028
       cycleOffset: 0
       loop: 0
       hasAdditiveReferencePose: 0
@@ -771,7 +771,8 @@ ModelImporter:
     - name: RightFinger41
       parentName: RightFinger4
       position: {x: 0.000000029802322, y: 0.03395222, z: -0.000000023841856}
-      rotation: {x: 0.00000007450579, y: -0.00000017881389, z: -0.00000041676677, w: 1}
+      rotation: {x: 0.00000007450579, y: -0.00000017881389, z: -0.00000041676677,
+        w: 1}
       scale: {x: 0.99999976, y: 1, z: 0.9999999}
     - name: RightFinger42
       parentName: RightFinger41
