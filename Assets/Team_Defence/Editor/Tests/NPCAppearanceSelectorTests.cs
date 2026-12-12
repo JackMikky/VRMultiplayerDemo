@@ -151,7 +151,8 @@ public class NPCAppearanceSelectorTests
         cityHand.transform.SetParent(cityRoot.transform, false);
         var cityBody = new UnityEngine.GameObject("Character_Male_Jacket");
         cityBody.transform.SetParent(cityRoot.transform, false);
-        cityBody.AddComponent<UnityEngine.SkinnedMeshRenderer>();
+        var citySmr = cityBody.AddComponent<UnityEngine.SkinnedMeshRenderer>();
+        cityBody.AddComponent<AppearancePartTag>().Configure("Character_Male_Jacket", AppearancePartKind.Body, citySmr);
 
         var genRoot = new UnityEngine.GameObject("Visual_Generic");
         genRoot.transform.SetParent(npcRoot.transform, false);
@@ -159,7 +160,8 @@ public class NPCAppearanceSelectorTests
         genHand.transform.SetParent(genRoot.transform, false);
         var genBody = new UnityEngine.GameObject("SM_Gen_Chr_Street_Male_01");
         genBody.transform.SetParent(genRoot.transform, false);
-        genBody.AddComponent<UnityEngine.SkinnedMeshRenderer>();
+        var genSmr = genBody.AddComponent<UnityEngine.SkinnedMeshRenderer>();
+        genBody.AddComponent<AppearancePartTag>().Configure("SM_Gen_Chr_Street_Male_01", AppearancePartKind.Body, genSmr);
 
         var holdPoint = new UnityEngine.GameObject("HoldPoint").transform;
         holdPoint.SetParent(cityHand.transform, false);
@@ -185,6 +187,68 @@ public class NPCAppearanceSelectorTests
             Assert.AreEqual(new UnityEngine.Vector3(0.1f, 0.2f, 0.3f), holdPoint.localPosition);
             Assert.IsTrue(result.SelectedPoolIndex == 0 ? cityRoot.activeSelf : genRoot.activeSelf);
             Assert.IsFalse(result.SelectedPoolIndex == 0 ? genRoot.activeSelf : cityRoot.activeSelf);
+        }
+        finally
+        {
+            UnityEngine.Object.DestroyImmediate(npcRoot);
+            UnityEngine.Object.DestroyImmediate(profile);
+        }
+    }
+
+    [Test]
+    public void Randomizer_ApplyAppearance_MatchesByPartTagIdEvenWhenGameObjectRenamed()
+    {
+        var profile = UnityEngine.ScriptableObject.CreateInstance<NPCAppearanceProfile>();
+        profile.Pools.Add(new AppearanceVariantPool
+        {
+            poolName = "CustomPack",
+            poolWeight = 1f,
+            headwearChance = 1f,
+            bodies = new List<AppearanceBodyEntry>
+            {
+                new AppearanceBodyEntry { partName = "Hero_Body_A", gender = NPCGender.Male }
+            },
+            attachments = new List<AppearanceAttachmentEntry>
+            {
+                new AppearanceAttachmentEntry { partName = "Hero_Hat_01", slot = AppearanceAttachmentSlot.Headwear, allowedGender = NPCGender.Any }
+            }
+        });
+
+        var npcRoot = new UnityEngine.GameObject("TestNPC_Custom");
+        var rigRoot = new UnityEngine.GameObject("Visual_Custom");
+        rigRoot.transform.SetParent(npcRoot.transform, false);
+
+        var selectedBody = new UnityEngine.GameObject("Renamed_Body_Mesh_01");
+        selectedBody.transform.SetParent(rigRoot.transform, false);
+        var selectedBodyRenderer = selectedBody.AddComponent<UnityEngine.SkinnedMeshRenderer>();
+        selectedBody.AddComponent<AppearancePartTag>().Configure("Hero_Body_A", AppearancePartKind.Body, selectedBodyRenderer);
+
+        var excludedBody = new UnityEngine.GameObject("Arbitrary_Unlisted_Body");
+        excludedBody.transform.SetParent(rigRoot.transform, false);
+        var excludedBodyRenderer = excludedBody.AddComponent<UnityEngine.SkinnedMeshRenderer>();
+        excludedBody.AddComponent<AppearancePartTag>().Configure("Hero_Body_Excluded", AppearancePartKind.Body, excludedBodyRenderer);
+
+        var renamedHat = new UnityEngine.GameObject("Fancy_Hat_Renamed");
+        renamedHat.transform.SetParent(rigRoot.transform, false);
+        var hatRenderer = renamedHat.AddComponent<UnityEngine.MeshRenderer>();
+        renamedHat.AddComponent<AppearancePartTag>().Configure("Hero_Hat_01", AppearancePartKind.Attachment, hatRenderer);
+
+        var randomizer = npcRoot.AddComponent<NPCAppearanceRandomizer>();
+        randomizer.Configure(
+            profile,
+            new List<NPCAppearanceRandomizer.VisualGroupBinding>
+            {
+                new NPCAppearanceRandomizer.VisualGroupBinding { poolName = "CustomPack", visualRoot = rigRoot }
+            });
+
+        try
+        {
+            var result = randomizer.ApplyAppearance(7);
+            Assert.IsNotNull(result);
+            Assert.AreEqual("Hero_Body_A", result.SelectedBodyName);
+            Assert.IsTrue(selectedBody.activeSelf);
+            Assert.IsFalse(excludedBody.activeSelf);
+            Assert.IsTrue(renamedHat.activeSelf);
         }
         finally
         {

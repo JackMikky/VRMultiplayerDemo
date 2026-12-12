@@ -221,58 +221,26 @@ namespace TeamDefence.Appearance
                 return;
             }
 
-            var managedBodyNames = new HashSet<string>(StringComparer.Ordinal);
-            for (int i = 0; i < pool.bodies.Count; i++)
-            {
-                if (pool.bodies[i] != null && !string.IsNullOrEmpty(pool.bodies[i].partName))
-                {
-                    managedBodyNames.Add(pool.bodies[i].partName);
-                }
-            }
-
-            var managedAttachmentNames = new HashSet<string>(StringComparer.Ordinal);
-            for (int i = 0; i < pool.attachments.Count; i++)
-            {
-                if (pool.attachments[i] != null && !string.IsNullOrEmpty(pool.attachments[i].partName))
-                {
-                    managedAttachmentNames.Add(pool.attachments[i].partName);
-                }
-            }
-
             var enabledAttachments = new HashSet<string>(result.EnabledAttachmentNames, StringComparer.Ordinal);
             Material selectedMaterial = GetSelectedMaterial(pool, result.SelectedMaterialIndex);
 
-            // Process bodies and built-in skinned attachments (e.g. Hair_01..03, Hood_01).
-            SkinnedMeshRenderer[] allSkinned = visualRoot.GetComponentsInChildren<SkinnedMeshRenderer>(true);
-            for (int i = 0; i < allSkinned.Length; i++)
+            // Manage only explicitly tagged nodes so renaming GameObjects or importing packs with
+            // arbitrary naming conventions works without hardcoded name prefixes.
+            AppearancePartTag[] taggedParts = visualRoot.GetComponentsInChildren<AppearancePartTag>(true);
+            for (int i = 0; i < taggedParts.Length; i++)
             {
-                SkinnedMeshRenderer smr = allSkinned[i];
-                string nodeName = smr.gameObject.name;
-
-                if (managedAttachmentNames.Contains(nodeName))
+                AppearancePartTag tag = taggedParts[i];
+                Renderer targetRenderer = tag.TargetRenderer;
+                if (targetRenderer == null)
                 {
-                    ApplyNodeState(smr, enabledAttachments.Contains(nodeName), selectedMaterial, destroyDisabledParts);
                     continue;
                 }
 
-                // Only enable SelectedBodyName; disable or destroy disallowed/unlisted character meshes.
-                if (managedBodyNames.Contains(nodeName) || IsCharacterBodyOrBuiltInAttach(nodeName))
-                {
-                    bool enable = string.Equals(nodeName, result.SelectedBodyName, StringComparison.Ordinal);
-                    ApplyNodeState(smr, enable, selectedMaterial, destroyDisabledParts);
-                }
-            }
+                bool enable = tag.Kind == AppearancePartKind.Attachment
+                    ? enabledAttachments.Contains(tag.PartId)
+                    : string.Equals(tag.PartId, result.SelectedBodyName, StringComparison.Ordinal);
 
-            // Process static mesh attachments parented under the Head bone (hats, sunglasses, beards).
-            MeshRenderer[] allMeshes = visualRoot.GetComponentsInChildren<MeshRenderer>(true);
-            for (int i = 0; i < allMeshes.Length; i++)
-            {
-                MeshRenderer mr = allMeshes[i];
-                string nodeName = mr.gameObject.name;
-                if (managedAttachmentNames.Contains(nodeName) || IsAttachmentNode(nodeName))
-                {
-                    ApplyNodeState(mr, enabledAttachments.Contains(nodeName), selectedMaterial, destroyDisabledParts);
-                }
+                ApplyNodeState(targetRenderer, enable, selectedMaterial, destroyDisabledParts);
             }
         }
 
@@ -298,17 +266,6 @@ namespace TeamDefence.Appearance
                 go.transform.SetParent(null, false);
                 Destroy(go);
             }
-        }
-
-        private static bool IsCharacterBodyOrBuiltInAttach(string name)
-        {
-            return name.StartsWith("SM_Gen_Chr_", StringComparison.Ordinal) ||
-                   name.StartsWith("Character_", StringComparison.Ordinal);
-        }
-
-        private static bool IsAttachmentNode(string name)
-        {
-            return name.StartsWith("SM_Gen_Chr_Attach_", StringComparison.Ordinal);
         }
 
         private static Material GetSelectedMaterial(AppearanceVariantPool pool, int index)

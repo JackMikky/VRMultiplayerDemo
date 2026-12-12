@@ -680,6 +680,7 @@ GameObject:
   m_Component:
   - component: {fileID: 4180150383027967115}
   - component: {fileID: 414110787022671415}
+  - component: {fileID: 9068262448254194494}
   m_Layer: 0
   m_Name: Character_Female_Police
   m_TagString: Untagged
@@ -810,6 +811,21 @@ SkinnedMeshRenderer:
     m_Center: {x: -0.00000011920929, y: 0.89054334, z: -0.05767753}
     m_Extent: {x: 1.0212038, y: 0.9893005, z: 0.25185326}
   m_DirtyAABB: 0
+--- !u!114 &9068262448254194494
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 3868039644172218720}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: d39f986a5563c154e8efb7bed99f97d4, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::TeamDefence.Appearance.AppearancePartTag
+  partId: Character_Female_Police
+  kind: 0
+  targetRenderer: {fileID: 414110787022671415}
 --- !u!1 &3984551531099747572
 GameObject:
   m_ObjectHideFlags: 0
@@ -820,6 +836,7 @@ GameObject:
   m_Component:
   - component: {fileID: 2458439613864932698}
   - component: {fileID: 5065881002253063175}
+  - component: {fileID: 5709259130920755400}
   m_Layer: 0
   m_Name: Character_BusinessMan_Shirt
   m_TagString: Untagged
@@ -950,6 +967,21 @@ SkinnedMeshRenderer:
     m_Center: {x: -0.00000011920929, y: 0.8643996, z: -0.06551372}
     m_Extent: {x: 1.0245588, y: 0.9625047, z: 0.26754987}
   m_DirtyAABB: 0
+--- !u!114 &5709259130920755400
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 3984551531099747572}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: d39f986a5563c154e8efb7bed99f97d4, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::TeamDefence.Appearance.AppearancePartTag
+  partId: Character_BusinessMan_Shirt
+  kind: 0
+  targetRenderer: {fileID: 5065881002253063175}
 --- !u!1 &4216977262285570990
 GameObject:
   m_ObjectHideFlags: 0
@@ -1024,6 +1056,7 @@ GameObject:
   m_Component:
   - component: {fileID: 4994271388461829301}
   - component: {fileID: 4554109063433814807}
+  - component: {fileID: 3644302448240838015}
   m_Layer: 0
   m_Name: Character_Male_Hoodie
   m_TagString: Untagged
@@ -1154,6 +1187,21 @@ SkinnedMeshRenderer:
     m_Center: {x: -0.000000059604645, y: 0.8566229, z: -0.07927868}
     m_Extent: {x: 1.024559, y: 0.95474786, z: 0.27308998}
   m_DirtyAABB: 0
+--- !u!114 &3644302448240838015
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 4291415543697673285}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: d39f986a5563c154e8efb7bed99f97d4, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::TeamDefence.Appearance.AppearancePartTag
+  partId: Character_Male_Hoodie
+  kind: 0
+  targetRenderer: {fileID: 4554109063433814807}
 --- !u!1 &4349848507340016755
 GameObject:
   m_ObjectHideFlags: 0
@@ -1196,6 +1244,7 @@ GameObject:
   m_Component:
   - component: {fileID: 4609600864919646147}
   - component: {fileID: 5373487527466403213}
+  - component: {fileID: 800741567398875400}
   m_Layer: 0
   m_Name: Character_Male_Jacket
   m_TagString: Untagged
@@ -1326,6 +1375,21 @@ SkinnedMeshRenderer:
     m_Center: {x: -0.000000059604645, y: 0.8662145, z: -0.07343141}
     m_Extent: {x: 1.024559, y: 0.9643167, z: 0.26668188}
   m_DirtyAABB: 0
+--- !u!114 &800741567398875400
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 4473545433125213453}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: d39f986a5563c154e8efb7bed99f97d4, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::TeamDefence.Appearance.AppearancePartTag
+  partId: Character_Male_Jacket
+  kind: 0
+  targetRenderer: {fileID: 5373487527466403213}
 --- !u!1 &4535899111929111188
 GameObject:
   m_ObjectHideFlags: 0
@@ -1336,6 +1400,7 @@ GameObject:
   m_Component:
   - component: {fileID: 7859669085358098285}
   - component: {fileID: 2645897406603547757}
+  - component: {fileID: 6262142009130373162}
   m_Layer: 0
   m_Name: Character_BusinessMan_Suit
   m_TagString: Untagged
@@ -1466,6 +1531,21 @@ SkinnedMeshRenderer:
     m_Center: {x: -0.00000023841858, y: 0.8643996, z: -0.056034125}
     m_Extent: {x: 1.0245584, y: 0.9625047, z: 0.27715918}
   m_DirtyAABB: 0
+--- !u!114 &6262142009130373162
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 4535899111929111188}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: d39f986a5563c154e8efb7bed99f97d4, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::TeamDefence.Appearance.AppearancePartTag
+  partId: Character_BusinessMan_Suit
+  kind: 0
+  targetRenderer: {fileID: 2645897406603547757}
 --- !u!1 &4634844914677379237
 GameObject:
   m_ObjectHideFlags: 0
@@ -1476,6 +1556,7 @@ GameObject:
   m_Component:
   - component: {fileID: 3645468410037224987}
   - component: {fileID: 475779695691848882}
+  - component: {fileID: 2210243871033035752}
   m_Layer: 0
   m_Name: Character_Female_Coat
   m_TagString: Untagged
@@ -1606,6 +1687,21 @@ SkinnedMeshRenderer:
     m_Center: {x: -0.000000059604645, y: 0.85599923, z: -0.05143781}
     m_Extent: {x: 1.0212035, y: 0.9486451, z: 0.25114858}
   m_DirtyAABB: 0
+--- !u!114 &2210243871033035752
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 4634844914677379237}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: d39f986a5563c154e8efb7bed99f97d4, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::TeamDefence.Appearance.AppearancePartTag
+  partId: Character_Female_Coat
+  kind: 0
+  targetRenderer: {fileID: 475779695691848882}
 --- !u!1 &4746878987467478768
 GameObject:
   m_ObjectHideFlags: 0
@@ -1616,6 +1712,7 @@ GameObject:
   m_Component:
   - component: {fileID: 3131555054870705835}
   - component: {fileID: 6011245449631564584}
+  - component: {fileID: 4907257975474770296}
   m_Layer: 0
   m_Name: Character_Female_Jacket
   m_TagString: Untagged
@@ -1746,6 +1843,21 @@ SkinnedMeshRenderer:
     m_Center: {x: -0.000000059604645, y: 0.8579422, z: -0.05736664}
     m_Extent: {x: 1.0212021, y: 0.9505966, z: 0.259141}
   m_DirtyAABB: 0
+--- !u!114 &4907257975474770296
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 4746878987467478768}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: d39f986a5563c154e8efb7bed99f97d4, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::TeamDefence.Appearance.AppearancePartTag
+  partId: Character_Female_Jacket
+  kind: 0
+  targetRenderer: {fileID: 6011245449631564584}
 --- !u!1 &5124445658993936254
 GameObject:
   m_ObjectHideFlags: 0
@@ -1886,6 +1998,7 @@ GameObject:
   m_Component:
   - component: {fileID: 4043776528207856129}
   - component: {fileID: 3284508347114306111}
+  - component: {fileID: 3930996515721849657}
   m_Layer: 0
   m_Name: Character_BusinessWoman
   m_TagString: Untagged
@@ -2016,6 +2129,21 @@ SkinnedMeshRenderer:
     m_Center: {x: 0.000000059604645, y: 0.86185795, z: -0.05439441}
     m_Extent: {x: 1.0212011, y: 0.959963, z: 0.24934272}
   m_DirtyAABB: 0
+--- !u!114 &3930996515721849657
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 5541534314865312263}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: d39f986a5563c154e8efb7bed99f97d4, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::TeamDefence.Appearance.AppearancePartTag
+  partId: Character_BusinessWoman
+  kind: 0
+  targetRenderer: {fileID: 3284508347114306111}
 --- !u!1 &6061779123348512457
 GameObject:
   m_ObjectHideFlags: 0
@@ -2026,6 +2154,7 @@ GameObject:
   m_Component:
   - component: {fileID: 2551622246578674663}
   - component: {fileID: 2514250094521470176}
+  - component: {fileID: 2469614114205216121}
   m_Layer: 0
   m_Name: Character_Male_Police
   m_TagString: Untagged
@@ -2156,6 +2285,21 @@ SkinnedMeshRenderer:
     m_Center: {x: -0.00000011920929, y: 0.89040464, z: -0.045910932}
     m_Extent: {x: 1.0245588, y: 0.9885097, z: 0.28730622}
   m_DirtyAABB: 0
+--- !u!114 &2469614114205216121
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 6061779123348512457}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: d39f986a5563c154e8efb7bed99f97d4, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::TeamDefence.Appearance.AppearancePartTag
+  partId: Character_Male_Police
+  kind: 0
+  targetRenderer: {fileID: 2514250094521470176}
 --- !u!1 &6132005278739079276
 GameObject:
   m_ObjectHideFlags: 0
