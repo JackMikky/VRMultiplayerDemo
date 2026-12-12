@@ -15,3 +15,4 @@ MonoBehaviour:
   defaultAnimationTrigger: 
   pickupDuration: 7.2
   standingPickupDuration: 6
+  directPlantInSourceContainerChance: 0.5

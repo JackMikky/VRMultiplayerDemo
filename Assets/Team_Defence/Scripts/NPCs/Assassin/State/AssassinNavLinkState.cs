@@ -1,6 +1,8 @@
 public class AssassinNavLinkState : IState
 {
     private readonly AssassinNPC npc;
+    private ScriptableNavLinkBehavior activeBehavior;
+    private NavLinkContext context;
 
     public AssassinNavLinkState(AssassinNPC npc)
     {
@@ -9,19 +11,39 @@ public class AssassinNavLinkState : IState
 
     public void Enter()
     {
-        npc.NavLinkingBehavior?.Enter(npc);
+        activeBehavior = npc.NavLinkingBehavior;
+        if (activeBehavior == null)
+        {
+            npc.TargetDistanceCheckAndTransition();
+            return;
+        }
+
+        context = activeBehavior.CreateContext(npc);
+        activeBehavior.Enter(context);
     }
 
     public void Update()
     {
-        npc.NavLinkingBehavior?.UpdateBehavior(npc);
+        if (context == null) return;
+
+        activeBehavior?.Tick(context);
+
+        if (context != null && context.IsCompleted)
+        {
+            npc.TargetDistanceCheckAndTransition();
+        }
     }
 
     public void Exit()
     {
-        npc.NavLinkingBehavior?.Exit(npc);
+        if (context == null) return;
+
+        activeBehavior?.Exit(context);
+        activeBehavior = null;
+        context = null;
     }
 
     public void Dispose()
-    { }
+    {
+    }
 }

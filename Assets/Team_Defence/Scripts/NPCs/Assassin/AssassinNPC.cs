@@ -215,9 +215,33 @@ public class AssassinNPC : NPCBase
         }
     }
 
+    public SearchableObject LastWeaponSourceContainer { get; private set; }
+
+    public void SetLastWeaponSourceContainer(SearchableObject container)
+    {
+        LastWeaponSourceContainer = container;
+    }
+
+    public void ClearLastWeaponSourceContainer()
+    {
+        LastWeaponSourceContainer = null;
+    }
+
     public void ResumeAfterWeaponPickup()
     {
+        if (currentEquipment is BombItemObject bombItem && bombItem.TimedBombAsset != null)
+        {
+            ChangeToState(BombPlantState, AssassinState.BombPlanting);
+            return;
+        }
+
         ChangeToState(WanderingState, AssassinState.Wandering);
+    }
+
+    public void ResumeAfterSourceBombPlant()
+    {
+        ClearLastWeaponSourceContainer();
+        ChangeToState(LeavingState, AssassinState.Leaving);
     }
 
     protected override void OnUpdate()
@@ -296,6 +320,14 @@ public class AssassinNPC : NPCBase
     {
         base.OnArrested();
         ChangeToState(InteractedState, AssassinState.Interacted);
-        NPCManager.Instance.UnregisterAssassin(this);
+        NPCManager.Instance?.UnregisterAssassin(this);
+    }
+
+    protected override void Die(GameObject attacker)
+    {
+        StateMachine.CurrentState?.Exit();
+        base.Die(attacker);
+        PlayDeathAnimation();
+        NPCManager.Instance?.UnregisterAssassin(this, wasCaptured: false);
     }
 }

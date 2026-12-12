@@ -152,7 +152,7 @@ public class SearchableObject : MonoBehaviour
             return false;
         }
 
-        return searchableItems.Any(item => item != null && (item.ItemCategory == EquipmentCategory.Bomb || item.ItemCategory == EquipmentCategory.Gun || item.ItemCategory == EquipmentCategory.Melee));
+        return searchableItems.Any(IsAvailableWeaponItem);
     }
 
     public bool HasNormalItems()
@@ -221,7 +221,7 @@ public class SearchableObject : MonoBehaviour
     public ItemObject GetBestWeapon()
     {
         var item = searchableItems
-            .Where(item => item != null && IsWeaponCategory(item.ItemCategory))
+            .Where(IsAvailableWeaponItem)
             .OrderByDescending(item => GetWeaponScore(item.ItemCategory))
             .FirstOrDefault();
         RemoveItem(item);
@@ -231,8 +231,17 @@ public class SearchableObject : MonoBehaviour
     public IReadOnlyList<ItemObject> GetAvailableWeapons()
     {
         return searchableItems
-            .Where(item => item != null && IsWeaponCategory(item.ItemCategory))
+            .Where(IsAvailableWeaponItem)
             .ToList();
+    }
+
+    private static bool IsAvailableWeaponItem(ItemObject item)
+    {
+        return item != null
+            && (item.ItemCategory == EquipmentCategory.Bomb
+                || item.ItemCategory == EquipmentCategory.Gun
+                || item.ItemCategory == EquipmentCategory.Melee)
+            && !(item is BombItemObject bombItem && bombItem.IsPlanted);
     }
 
     public ItemObject GetBombItem()

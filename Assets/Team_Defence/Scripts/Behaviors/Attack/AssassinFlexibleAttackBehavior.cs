@@ -15,35 +15,102 @@ public class AssassinFlexibleAttackBehavior : ScriptableAttackBehavior
     public int GunShotCount => gunShotCount;
     public float GunShotInterval => gunShotInterval;
 
-    public override void Enter(NPCBase npc)
+    public override void Enter(AttackContext context)
     {
+        if (context == null || context.NPC == null) return;
+
+        NPCBase npc = context.NPC;
+        context.ShotsFired = 0;
+        context.IsFinished = false;
+
         npc.SetAgentVelocity(0f, isStopped: true);
         npc.ResetMovementAnimationFlags();
 
-        if (npc is AssassinNPC equippedAssassin && equippedAssassin.CurrentEquipment != null)
+        ItemObject equipment = npc.CurrentEquipment;
+        if (equipment != null)
         {
-            equippedAssassin.CurrentEquipment.SetVisible(true);
+            equipment.SetVisible(true);
+        }
+
+        if (equipment == null || !IsValidLiveTarget(npc.Target))
+        {
+            context.IsFinished = true;
+            return;
         }
 
         Fire(npc);
+        context.ShotsFired = 1;
+
+        if (equipment.ItemCategory == EquipmentCategory.Gun && context.ShotsFired < gunShotCount)
+        {
+            context.NextShotTime = context.CurrentTime + gunShotInterval;
+        }
+        else
+        {
+            context.IsFinished = true;
+        }
+    }
+
+    public override void Tick(AttackContext context)
+    {
+        if (context == null || context.IsFinished || context.NPC == null) return;
+
+        NPCBase npc = context.NPC;
+        ItemObject equipment = npc.CurrentEquipment;
+        if (equipment == null
+            || equipment.ItemCategory != EquipmentCategory.Gun
+            || !IsValidLiveTarget(npc.Target)
+            || context.ShotsFired >= gunShotCount)
+        {
+            context.IsFinished = true;
+            return;
+        }
+
+        float now = context.CurrentTime;
+        if (now >= context.NextShotTime)
+        {
+            context.ShotsFired++;
+            context.NextShotTime = now + gunShotInterval;
+            Fire(npc);
+
+            if (context.ShotsFired >= gunShotCount)
+            {
+                context.IsFinished = true;
+            }
+        }
+    }
+
+    public override void Exit(AttackContext context)
+    {
+        if (context?.NPC?.CurrentEquipment != null)
+        {
+            context.NPC.CurrentEquipment.SetVisible(false);
+        }
+    }
+
+    public override void Enter(NPCBase npc)
+    {
+        Enter(CreateContext(npc));
     }
 
     public void Fire(NPCBase npc)
     {
+        if (npc == null) return;
+
         if (npc.Target != null)
         {
             Vector3 lookTarget = new Vector3(npc.Target.position.x, npc.transform.position.y, npc.Target.position.z);
             npc.transform.LookAt(lookTarget);
         }
 
-        if (npc.Anim != null)
+        if (npc.Anim != null && !string.IsNullOrEmpty(attackTriggerName))
         {
             npc.Anim.SetTrigger(Animator.StringToHash(attackTriggerName));
         }
 
-        if (npc is AssassinNPC attackingAssassin && attackingAssassin.CurrentEquipment != null)
+        if (npc.CurrentEquipment != null)
         {
-            attackingAssassin.CurrentEquipment.UsItem(attackingAssassin.transform, attackingAssassin.Target);
+            npc.CurrentEquipment.UsItem(npc.transform, npc.Target);
         }
 
         Debug.Log("[Behavior] The assassin successfully launches an attack!");
@@ -54,9 +121,14 @@ public class AssassinFlexibleAttackBehavior : ScriptableAttackBehavior
 
     public override void Exit(NPCBase npc)
     {
-        if (npc is AssassinNPC assassin && assassin.CurrentEquipment != null)
+        if (npc?.CurrentEquipment != null)
         {
-            assassin.CurrentEquipment.SetVisible(false);
+            npc.CurrentEquipment.SetVisible(false);
         }
+    }
+
+    private static bool IsValidLiveTarget(Transform target)
+    {
+        return target != null && !(target.TryGetComponent(out NPCBase targetNpc) && targetNpc.IsDead);
     }
 }

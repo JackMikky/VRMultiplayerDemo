@@ -195,14 +195,63 @@ public class SceneItemManager : MonoBehaviour
         return TryReserveRandomSearchableObject(npc, IsSearchableWithWeaponAvailable, requireWeapons: true, out searchableObject);
     }
 
+    public bool TryReserveWeightedSearchableObjectWithWeapon(
+        NPCBase npc,
+        System.Func<SearchableObject, float> weightSelector,
+        out SearchableObject searchableObject,
+        System.Func<float, float> rollSelector = null)
+    {
+        searchableObject = null;
+        if (npc == null)
+        {
+            return false;
+        }
+
+        List<SearchableObject> availableSearchables = CollectAvailableSearchables(IsSearchableWithWeaponAvailable);
+        if (availableSearchables.Count == 0)
+        {
+            return false;
+        }
+
+        searchableObject = WeightedRandomSelector.Select(
+            availableSearchables,
+            weightSelector,
+            rollSelector);
+        return TryReserveSearchableObjectInternal(npc, searchableObject, requireWeapons: true);
+    }
+
     public bool TryReserveRandomSearchableObjectWithNormalItem(NPCBase npc, out SearchableObject searchableObject)
     {
         return TryReserveRandomSearchableObject(npc, IsSearchableWithNormalItemAvailable, requireWeapons: false, out searchableObject);
     }
 
-    public bool TryReserveRandomSearchableObjectForPlacement(NPCBase npc, out SearchableObject searchableObject)
+    public bool TryReserveRandomSearchableObjectForPlacement(
+        NPCBase npc,
+        out SearchableObject searchableObject,
+        SearchableObject excludedSearchable = null)
     {
-        return TryReserveRandomSearchableObject(npc, IsSearchableAvailableForPlacement, requireWeapons: false, out searchableObject);
+        searchableObject = null;
+        if (npc == null)
+        {
+            return false;
+        }
+
+        List<SearchableObject> preferred = CollectAvailableSearchables(
+            candidate => IsSearchableAvailableForPlacement(candidate) && candidate != excludedSearchable);
+
+        if (preferred.Count > 0)
+        {
+            searchableObject = preferred[Random.Range(0, preferred.Count)];
+            return TryReserveSearchableObjectInternal(npc, searchableObject, requireWeapons: false);
+        }
+
+        if (excludedSearchable != null && IsSearchableAvailableForPlacement(excludedSearchable))
+        {
+            searchableObject = excludedSearchable;
+            return TryReserveSearchableObjectInternal(npc, searchableObject, requireWeapons: false);
+        }
+
+        return false;
     }
 
     public bool HasAvailableSearchableObjectWithNormalItem()
@@ -248,6 +297,18 @@ public class SceneItemManager : MonoBehaviour
             return false;
         }
 
+        List<SearchableObject> availableSearchables = CollectAvailableSearchables(availabilityPredicate);
+        if (availableSearchables.Count == 0)
+        {
+            return false;
+        }
+
+        searchableObject = availableSearchables[Random.Range(0, availableSearchables.Count)];
+        return TryReserveSearchableObjectInternal(npc, searchableObject, requireWeapons);
+    }
+
+    private List<SearchableObject> CollectAvailableSearchables(System.Predicate<SearchableObject> availabilityPredicate)
+    {
         List<SearchableObject> availableSearchables = new List<SearchableObject>();
         foreach (SearchableObject candidate in searchableObjects)
         {
@@ -257,13 +318,7 @@ public class SceneItemManager : MonoBehaviour
             }
         }
 
-        if (availableSearchables.Count == 0)
-        {
-            return false;
-        }
-
-        searchableObject = availableSearchables[Random.Range(0, availableSearchables.Count)];
-        return TryReserveSearchableObjectInternal(npc, searchableObject, requireWeapons);
+        return availableSearchables;
     }
 
     private bool TryReserveSearchableObjectInternal(NPCBase npc, SearchableObject searchableObject, bool requireWeapons)

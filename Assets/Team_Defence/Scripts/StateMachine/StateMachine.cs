@@ -5,6 +5,8 @@
 
     public void ChangeState(IState newState)
     {
+        if (newState == null) return;
+
         currentState?.Exit();
         currentState = newState;
         currentState.Enter();

@@ -25,12 +25,19 @@ public class FlexibleInteractedBehavior : ScriptableInteractedBehavior
         {
             citizen.interactionEndTime = Time.time + interactionDuration;
         }
+        else if (npc is PoliceNPC police)
+        {
+            police.interactionEndTime = Time.time + interactionDuration;
+        }
     }
 
     public override void UpdateBehavior(NPCBase npc)
     {
-        var player = Camera.main.transform;
-        npc.LookAtPlayer(player);
+        Camera mainCamera = Camera.main;
+        if (mainCamera != null)
+        {
+            npc.LookAtPlayer(mainCamera.transform);
+        }
     }
 
     public override void Exit(NPCBase npc)

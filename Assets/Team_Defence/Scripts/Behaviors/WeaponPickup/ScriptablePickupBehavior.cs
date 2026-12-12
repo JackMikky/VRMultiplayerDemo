@@ -19,5 +19,9 @@ public abstract class ScriptablePickupBehavior : ScriptableBehaviorBase
             : pickupDuration;
     }
 
+    public virtual float EvaluateContainerWeight(NPCBase npc, SearchableObject searchable) => 1f;
+
+    public virtual bool ShouldPlantBombInSourceContainer(float? rollOverride = null) => false;
+
     public abstract ItemObject SelectBestWeapon(NPCBase npc, IReadOnlyList<ItemObject> availableWeapons);
 }

@@ -1,56 +1,38 @@
 public class AssassinAttackState : IState
 {
-    private AssassinNPC npc;
+    private readonly AssassinNPC npc;
+    private ScriptableAttackBehavior activeBehavior;
+    private AttackContext context;
 
     public AssassinAttackState(AssassinNPC npc)
     {
         this.npc = npc;
     }
 
-    private int shotsFired;
-    private float nextShotTime;
-
     public void Enter()
     {
-        shotsFired = 1;
-        nextShotTime = UnityEngine.Time.time;
-        if (npc.AttackBehavior is AssassinFlexibleAttackBehavior flexible)
-        {
-            nextShotTime += flexible.GunShotInterval;
-        }
+        activeBehavior = npc.AttackBehavior;
+        if (activeBehavior == null) return;
 
-        npc.AttackBehavior?.Enter(npc);
-    }
-
-    public void Exit()
-    {
-        npc.AttackBehavior?.Exit(npc);
+        context = activeBehavior.CreateContext(npc);
+        activeBehavior.Enter(context);
     }
 
     public void Update()
     {
-        if (npc.AttackBehavior is AssassinFlexibleAttackBehavior flexible
-            && npc.CurrentEquipment != null
-            && npc.CurrentEquipment.ItemCategory == EquipmentCategory.Gun
-            && npc.Target != null
-            && !IsTargetDead()
-            && shotsFired < flexible.GunShotCount
-            && UnityEngine.Time.time >= nextShotTime)
-        {
-            shotsFired++;
-            nextShotTime = UnityEngine.Time.time + flexible.GunShotInterval;
-            flexible.Fire(npc);
-        }
+        if (context == null) return;
+        activeBehavior?.Tick(context);
+    }
 
-        npc.AttackBehavior?.UpdateBehavior(npc);
+    public void Exit()
+    {
+        if (context == null) return;
+        activeBehavior?.Exit(context);
+        activeBehavior = null;
+        context = null;
     }
 
     public void Dispose()
     {
-    }
-
-    private bool IsTargetDead()
-    {
-        return npc.Target.TryGetComponent(out NPCBase targetNpc) && targetNpc.IsDead;
     }
 }

@@ -7,8 +7,11 @@ public class AssassinInteractedBehavior : ScriptableInteractedBehavior
     {
         npc.SetNavigationMode(false);
 
-        var player = Camera.main.transform;
-        npc.LookAtPlayer(player);
+        Camera mainCamera = Camera.main;
+        if (mainCamera != null)
+        {
+            npc.LookAtPlayer(mainCamera.transform);
+        }
 
         if (npc.Anim != null) npc.Anim.SetTrigger(AnimationConstants.Exposed);
     }
