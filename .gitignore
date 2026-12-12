@@ -100,3 +100,5 @@ InitTestScene*.unity*
 Assets/_Recovery/
 Assets/_Recovery.meta
 .vsconfig
+Assets/Synty/
+Assets/Synty.meta
