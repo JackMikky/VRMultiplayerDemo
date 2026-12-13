@@ -49,8 +49,8 @@
 | 3 | `Assets/Team_Medical/Scene/Medical.unity` | `Team_Medical` (`Assembly-CSharp`) | 全局命名空间 |
 | 4 | `Assets/Team_Construction/Construction.unity` | `Team_Construction` (`PXR.Construction.*`) | `PXR.Construction.Runtime` / `CFaz.OffAxisCamera` |
 | 5 | `Assets/Team_Prevention/Scene/Prevention_Basic.unity` | `Team_Prevention` (`Assembly-CSharp`) | 混用 `Assets.Team_Prevention.Script` 与全局 |
-| 6 | `Assets/Team_Defence/Scenes/Defence.unity` | `Team_Defence` (`Assembly-CSharp`) | 全局命名空间（注：`NetworkSceneManager.SceneListEnum` 暂缺该项） |
+| 6 | `Assets/Team_Defence/Scenes/Defence.unity` | `Team_Defence` (`Assembly-CSharp`) | 全局命名空间 + `TeamDefence.Appearance` / `TeamDefence.PlayerWeapons`（注：`NetworkSceneManager.SceneListEnum` 暂缺该项） |
 
 ---
 
-*v1.2.2 — 2026-12-09*
+*v1.2.2 — 2026-12-13*
