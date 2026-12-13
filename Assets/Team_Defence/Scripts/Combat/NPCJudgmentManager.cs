@@ -67,6 +67,7 @@ public class NPCJudgmentManager : MonoBehaviour
         {
             npc.OnArrested();
             SuspectArrested?.Invoke(npc, attackerClientId);
+            // NOTE (Test Only): Triggering victory immediately upon arresting a suspect is for testing; in final gameplay, results are settled after the countdown ends.
             VictoryConditionMet?.Invoke(npc, attackerClientId);
         }
         else

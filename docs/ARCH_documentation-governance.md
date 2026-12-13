@@ -18,7 +18,7 @@
 | `REF_template.md` | Blank template for creating new doc files | Rules, implementation content | Creating a new doc file |
 | `REFACTOR_TODO.md` | Current refactor work plan and targets (P0–P3 优先级清单) | Canonical rules | Refactor planning / Bug triage |
 | `LOGIC_team-construction.md` | `Team_Construction` 孪生沙盘（`Twin`）、传送门（`Potal` + `OffAxisCamera`）与缩放拉杆逻辑 | 其他团队逻辑 | `Team_Construction` work |
-| `LOGIC_team-defence.md` | `Team_Defence` NPC 状态机、SO 行为、`SearchableObject`、泰瑟枪判定与 URP 描边逻辑 | 其他团队逻辑 | `Team_Defence` work |
+| `LOGIC_team-defence.md` | `Team_Defence` NPC 状态机、SO 行为、`SearchableObject`、玩家武器系统（`PlayerWeapons`）、泰瑟枪判定与 URP 描边逻辑 | 其他团队逻辑 | `Team_Defence` work |
 | `LOGIC_team-manufacturing-medical.md` | `Team_Manufacturing` 装配流水线与 `Team_Medical` 3D 纹理剖切/触发事件逻辑 | 其他团队逻辑 | `Team_Manufacturing` / `Team_Medical` work |
 | `LOGIC_team-prevention.md` | `Team_Prevention` 道具选择/使用、灾害 Spot 特效、`MainPlayer` vs `PlayerInfo` 与多人计分板逻辑 | 其他团队逻辑 | `Team_Prevention` work |
 
@@ -100,4 +100,4 @@ Use one file as the source of truth for each rule group.
 
 ---
 
-*v1.2.2 — 2026-12-09*
+*v1.2.2 — 2026-12-13*

@@ -1,6 +1,6 @@
 # LOGIC_team-defence — 安保关卡、NPC 状态机与嫌疑标记逻辑
 
-> 覆盖 `Assets/Team_Defence/`（无独立 `.asmdef`，纯单机实现；除 `TeamDefence.Appearance` 外均处于全局命名空间）。
+> 覆盖 `Assets/Team_Defence/`（无独立 `.asmdef`；除 `TeamDefence.Appearance` 与 `TeamDefence.PlayerWeapons` 外均处于全局命名空间；NPC/标记/仲裁仍为单机实现，玩家武器层兼容单机与 NGO 双模式）。
 
 ---
 
@@ -42,7 +42,7 @@
 ### 3. 装备、容器、标记与描边
 
 * **装备与容器（`Equipment/`、`Item/SearchableObject/`）**：`ItemObject` + `ScriptableEquipmentBase` 派生枪械（射线检测 + 恐慌广播）、近战与炸弹（`TimedBomb`/`Grenade` 范围伤害 + 恐慌）；`SearchableObject` 支持 `SearchableHeightType`（`Low` / `Standing` / `AutoByHeight`）区分蹲/站交互姿态，提供碰撞体表面最近点寻路与边缘范围判定以适配大型容器，并在可用武器查询中排除 `IsPlanted == true` 的已启动炸弹；`SceneItemManager` 提供加权容器预约（`TryReserveWeightedSearchableObjectWithWeapon`）、排他放置预约（`TryReserveRandomSearchableObjectForPlacement` 支持 `excludedSearchable` 优先避开源容器且支持空容器），并在 `NPCBase.Die` 时调用 `ReleaseAllReservations` 释放预约。
-* **逮捕与标记（`Combat/`、`SuspectMark/`）**：`NPCJudgmentManager` 处理泰瑟枪命中仲裁（`SuspectArrested` / `VictoryConditionMet` / `InnocentHit`）；`SuspectMarkInteractor` 基于 XRI 射线长按充能，在 `SuspectMarkManager` 管理上限 5 个、30 秒自动过期的头顶标记。
+* **逮捕与标记（`Combat/`、`SuspectMark/`）**：`NPCJudgmentManager` 处理泰瑟枪命中仲裁（`SuspectArrested` / `VictoryConditionMet` / `InnocentHit`；`ResolveHit` 处标注当前抓捕即胜利仅作测试用，正式玩法改为倒计时结束后结算）；`SuspectMarkInteractor` 基于 XRI 射线长按充能，在 `SuspectMarkManager` 管理上限 5 个、30 秒自动过期的头顶标记。
 * **URP VR 描边（`OutlineEffect/`、`XRHoverOutlineProxy`）**：`OutlineRendererFeature` + `OutlineRenderPass` 同时实现 RenderGraph 与非 RenderGraph 路径，通过 `depthSlice = -1` 适配 VR Single-Pass Instanced。`OutlineRenderPass` 直接绘制 `OutlineObjects` 内的全部 `Renderer`（不检查 `activeInHierarchy`），动态切换部件时需脱离层级并销毁隐藏叶子网格。
 
 ### 4. 模块化外观随机系统与资产分发（`Appearance/`、`Prefab/Visuals/`、`SOAssetData/Appearance/`）
@@ -58,11 +58,20 @@
   * `Profile_VIP.asset`：`VIP`（单槽位 `Character_BusinessMan_Suit` / `Character_BusinessWoman`，`VIP.controller` 已迁至视觉子模型）。
 * **第三方资产分发**：`.gitignore` 已忽略 `Assets/Synty/` 与 `Assets/Synty.meta`；团队需导入同一份 `.unitypackage` 保证 `.meta` GUID 一致，且禁止直接修改包内原始文件。
 
+### 5. 玩家武器系统与音频工具（`PlayerWeapons/`、`Audio/`、`SOAssetData/PlayerWeapons/`）
+
+* **三层解耦架构（命名空间 `TeamDefence.PlayerWeapons`）**：
+  * **策略配置层（SO，只读无状态）**：`PlayerWeaponDataBase`（冷却、射程、`SinglePress`/`HoldContinuous` 扳机模式、短程瞄准线、充能指示灯配色、开火/冷却空响/就绪音效）→ `RaycastPlayerWeaponSO`（无 GC `RaycastNonAlloc` 检测与自身碰撞体过滤）→ `TaserWeaponSO`（资产 `SOAssetData/PlayerWeapons/TaserGun.asset`：默认 `3s` 冷却、`15m` 射程、`3m` 瞄准线、多段抖动电弧；命中后仅调用 `NPCJudgmentManager.Instance.ReportTaserHit(npc, context.OwnerClientId)`）。
+  * **实例状态层（纯 C# Context）**：`PlayerWeaponContext` + `WeaponCooldownTracker` 为每把武器维护独立冷却进度、`RaycastHit[]` 缓冲、自身 `Collider` 过滤列表及 `AudioPitchRandomizer` 缓存。
+  * **交互与网络载体层**：`NetworkPlayerInteractable` 继承 `VRMPAssets` 的 `NetworkPhysicsInteractable`，在 `!IsSpawned` 单机状态下跳过底座 RPC 避免空引用，联机 Spawn 后复用所有权锁；`PlayerWeaponController`（`NetworkBehaviour`）驱动 `XRGrabInteractable` 输入、`AimLaser`、`ArcEffect`、`ChargeIndicator` `MaterialPropertyBlock` 变色及 `[Rpc(SendTo.NotMe)]` 远端视觉同步（不注册 `SceneItemManager`，防止 NPC 拾取）。
+* **预制体与音频（`Prefab/TeserGun.prefab`、`Audio/`）**：`TeserGun.prefab` 已替换为 `Collision` 双 `BoxCollider`、配齐 `Attach`/`FirePoint`（对齐模型 `-X` 枪口朝向）并放置于 `Defence.unity`；`Audio/AudioPitchRandomizer.cs` 为 `AudioSource` 提供单次播放随机音高波动（默认 `0.94 ~ 1.06`），`Audio/TeserGun/` 存放泰瑟枪开火、冷却空响与充能就绪音效。
+
 ---
 
 ## Edge Cases & 已知问题
 
 > STUBBORN_FACT: `Team_Defence` 全模块目前为**纯单机本地实现**（零 `NetworkBehaviour` / RPC 代码）；`NPCJudgmentManager.cs` 与 `SuspectMarkManager.cs` 明确记录联网改造尚未开始。
+> （补充现状：新增 `TeamDefence.PlayerWeapons` 的 `NetworkPlayerInteractable` 与 `PlayerWeaponController` 已按单机/NGO 双模式实现并含 `[Rpc(SendTo.NotMe)]`，但 `Defence.unity` 无场景级 `NetworkManager`，NPC/标记/仲裁/容器仍为单机本地。）
 
 - **已知 Bug 与架构隐患**：
   - `GameManager` 与 `NPCManager` 使用了 `DontDestroyOnLoad`，从 `Lobby` 反复进出 `Defence` 场景会产生残留或引用丢失。
@@ -73,4 +82,4 @@
 
 ---
 
-*v1.2.2 — 2026-12-12*
+*v1.2.2 — 2026-12-13*
