@@ -1,5 +1,11 @@
 using System;
 
+/// <summary>
+/// Per-instance runtime state for attack behaviors.
+/// NOTE (Extensibility): When additional behaviors require runtime context, extract a shared
+/// BehaviorContext base class (holding NPC and timeProvider/CurrentTime) alongside a generic
+/// ScriptableBehaviorBase&lt;TContext&gt;, and migrate AttackContext, MoveContext, and NavLinkContext to inherit from it.
+/// </summary>
 public class AttackContext
 {
     private readonly Func<float> timeProvider;
