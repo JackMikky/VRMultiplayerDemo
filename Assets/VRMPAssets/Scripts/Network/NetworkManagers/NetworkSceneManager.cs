@@ -137,9 +137,19 @@ namespace XRMultiplayer
                     m_ExpectedSceneName = targetScene.Value.sceneName;
                     m_ClientsFinishedLoading.Clear();
 
-                    NetworkManager.Singleton.SceneManager.LoadScene(targetScene.Value.sceneName,
+                    var status = NetworkManager.Singleton.SceneManager.LoadScene(targetScene.Value.sceneName,
                         loadSceneMode);
-                    onSceneLoadStart.Invoke(sceneName);
+                    if (status == SceneEventProgressStatus.Started)
+                    {
+                        onSceneLoadStart.Invoke(sceneName);
+                    }
+                    else
+                    {
+                        m_ExpectedSceneName = null;
+                        Debug.LogError($"[NetworkSceneManager] Could not load '{sceneName}': {status}");
+                        this.onSceneLoadFailed?.Invoke(sceneName);
+                        StartFadeInOnClientsClientRpc(currentSceneName);
+                    }
                 }
                 else
                 {
@@ -150,6 +160,8 @@ namespace XRMultiplayer
             {
                 this.onSceneLoadFailed?.Invoke(sceneName);
                 Debug.LogError($"Scene with name {sceneName} not found.");
+                if (NetworkManager.Singleton != null && NetworkManager.Singleton.IsHost)
+                    StartFadeInOnClientsClientRpc(currentSceneName);
             }
         }
 

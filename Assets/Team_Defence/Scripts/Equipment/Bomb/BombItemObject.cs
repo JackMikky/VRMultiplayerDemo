@@ -4,6 +4,7 @@ using UnityEngine;
 public class BombItemObject : ItemObject
 {
     private Coroutine fuseCoroutine;
+    private double fuseEndTime;
 
     public bool IsPlanted { get; private set; }
 
@@ -41,6 +42,7 @@ public class BombItemObject : ItemObject
         }
 
         IsPlanted = true;
+        fuseEndTime = Time.timeAsDouble + bomb.FuseSeconds;
         fuseCoroutine = StartCoroutine(ExplodeAfterFuse(bomb, container, user));
         return true;
     }
@@ -59,12 +61,13 @@ public class BombItemObject : ItemObject
         }
 
         IsPlanted = false;
+        GameManager.Instance?.ScoreBombDefuse(fuseEndTime - Time.timeAsDouble);
         return true;
     }
 
     private IEnumerator ExplodeAfterFuse(TimedBomb bomb, Transform container, Transform user)
     {
-        yield return new WaitForSeconds(bomb.FuseSeconds);
+        yield return new WaitUntil(() => Time.timeAsDouble >= fuseEndTime);
 
         fuseCoroutine = null;
         IsPlanted = false;

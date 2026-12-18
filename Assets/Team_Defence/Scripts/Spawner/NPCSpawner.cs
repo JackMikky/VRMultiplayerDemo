@@ -24,6 +24,7 @@ public class NPCSpawner : MonoBehaviour
 
     private void Update()
     {
+        if (GameManager.Instance == null || !GameManager.Instance.IsGameRunning) return;
         if (Time.time < nextSpawnTime) return;
 
         ScheduleNextSpawn();
