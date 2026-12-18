@@ -143,6 +143,15 @@ public class ItemObject : MonoBehaviour
         }
     }
 
+    /// <summary>
+    /// アイテムをシーン上から削除する
+    /// SearchableObjectなどの管理クラスから呼び出されることを想定
+    /// </summary>
+    public void DestroyItem()
+    {
+        Destroy(gameObject);
+    }
+
     public bool IsWeapon()
     {
         return ItemCategory == EquipmentCategory.Melee || ItemCategory == EquipmentCategory.Gun || ItemCategory == EquipmentCategory.Bomb;

@@ -36,6 +36,9 @@ public class SearchableObject : MonoBehaviour
     [SerializeField] private bool allowDuplicateWeaponPrefabs;
     [SerializeField] private bool limitOneWeaponPerCategory;
 
+    //探査機で未調査・調査済みの状態を持つ変数
+    private bool isScanned = false;
+    public bool IsScanned => isScanned;
     private Collider[] containerColliders;
     private SearchableHeightType resolvedAutoHeightType = SearchableHeightType.Low;
 
@@ -43,6 +46,7 @@ public class SearchableObject : MonoBehaviour
     public SearchableHeightType ResolvedHeightType => heightType == SearchableHeightType.AutoByHeight ? resolvedAutoHeightType : heightType;
     public bool UsesStandingPose => ResolvedHeightType == SearchableHeightType.Standing;
     public int InteractionPoseIndex => UsesStandingPose ? 1 : 0;
+
 
     private void Awake()
     {
@@ -143,6 +147,31 @@ public class SearchableObject : MonoBehaviour
         {
             searchableItems.Remove(item);
         }
+    }
+
+    /// <summary>
+    /// アイテムをSearchableObjectから削除し、
+    /// シーン上からも破棄する
+    /// </summary>
+    /// <param name="item"></param>
+    public void DeleteItem(ItemObject item)
+    {
+        if (item == null)
+        {
+            return;
+        }
+
+        RemoveItem(item);
+        item.DestroyItem();
+    }
+
+    /// <summary>
+    /// 格納されているアイテムのリストを"取り出さずに"取得する。
+    /// </summary>
+    /// <returns></returns>
+    public IReadOnlyList<ItemObject> RefernceItems()
+    {
+        return searchableItems;
     }
 
     public bool HasWeaponItems()
@@ -302,6 +331,14 @@ public class SearchableObject : MonoBehaviour
         }
 
         return !generatedWeaponPrefabs.Contains(prefab);
+    }
+
+    /// <summary>
+    /// このSearchableObjectはスキャン済みであると記録するためのメソッド
+    /// </summary>
+    public void SetScanned()
+    {
+        isScanned = true;
     }
 
     public Vector3 GetClosestInteractionPoint(Vector3 fromPosition)
