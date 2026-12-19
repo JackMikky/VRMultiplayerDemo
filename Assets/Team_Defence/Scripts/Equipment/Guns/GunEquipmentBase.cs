@@ -44,6 +44,9 @@ public abstract class GunEquipmentBase : ScriptableEquipmentBase
 
     #endregion Debugging Settings
 
+    protected override ItemDangerLevel DefaultDangerLevel => ItemDangerLevel.Dangerous;
+    protected override float DefaultScanWeight => 2f;
+
     private void OnValidate()
     {
         Category = EquipmentCategory.Gun;

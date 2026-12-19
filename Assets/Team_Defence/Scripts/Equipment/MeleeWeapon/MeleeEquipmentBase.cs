@@ -9,6 +9,9 @@ public abstract class MeleeEquipmentBase : ScriptableEquipmentBase
     [Tooltip("Starting height offset for gaze detection")]
     [SerializeField] protected float eyeHeight = 1.2f;
 
+    protected override ItemDangerLevel DefaultDangerLevel => ItemDangerLevel.Dangerous;
+    protected override float DefaultScanWeight => 1.5f;
+
     private void OnValidate()
     {
         Category = EquipmentCategory.Melee;
