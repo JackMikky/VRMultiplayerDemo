@@ -11,9 +11,7 @@ public class GameManager : MonoBehaviour
 
     [Header("Game UI")]
     [SerializeField] private GameObject gameStartUI;
-
-    [SerializeField] private MissionResultView gameWinUI;
-    [SerializeField] private MissionResultView gameEndUI;
+    [SerializeField] private MissionResultView resultUI;
 
     [Header("Round Settings")]
     [SerializeField, Min(0f)] private float timeLimitSeconds = 180f;
@@ -28,8 +26,7 @@ public class GameManager : MonoBehaviour
 
     public bool IsGameRunning { get; private set; } = false;
 
-    public bool IsResultScreenVisible => (gameWinUI != null && gameWinUI.isActiveAndEnabled)
-        || (gameEndUI != null && gameEndUI.isActiveAndEnabled);
+    public bool IsResultScreenVisible => resultUI != null && resultUI.IsVisible;
 
     public bool CanUseResultNavigation
     {
@@ -103,8 +100,7 @@ public class GameManager : MonoBehaviour
         score.Reset();
         roundEndTime = Time.timeAsDouble + timeLimitSeconds;
         IsGameRunning = true;
-        if (gameWinUI != null) gameWinUI.Hide();
-        if (gameEndUI != null) gameEndUI.Hide();
+        if (resultUI != null) resultUI.Hide();
     }
 
     public void ScoreSuspectCapture(double elapsedSeconds)
@@ -131,7 +127,7 @@ public class GameManager : MonoBehaviour
     {
         if (!TryFinishRound()) return;
         score.Reset();
-        if (gameEndUI != null) gameEndUI.Show(score, won: false);
+        if (resultUI != null) resultUI.Show(score, won: false);
         onGameEnd?.Invoke();
     }
 
@@ -139,7 +135,7 @@ public class GameManager : MonoBehaviour
     {
         if (!TryFinishRound()) return;
         score.AwardVipSafety();
-        if (gameWinUI != null) gameWinUI.Show(score, won: true);
+        if (resultUI != null) resultUI.Show(score, won: true);
         onPlayerWin?.Invoke();
     }
 
