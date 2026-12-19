@@ -10,10 +10,36 @@ public enum EquipmentCategory
     Normal,
 }
 
+public enum ItemDangerLevel
+{
+    Safe = 0,
+    Suspicious = 1,
+    Dangerous = 2,
+}
+
 public abstract class ScriptableEquipmentBase : ScriptableObject
 {
     public EquipmentCategory Category;
     public string Name;
+
+    [Header("Detection & UI")]
+    [SerializeField] private ItemDangerLevel dangerLevel = ItemDangerLevel.Safe;
+    [SerializeField, Min(0.1f)] private float scanWeight = 1f;
+    [SerializeField] private Sprite icon;
+
+    public ItemDangerLevel DangerLevel => dangerLevel;
+    public float ScanWeight => scanWeight > 0f ? scanWeight : DefaultScanWeight;
+    public Sprite Icon => icon;
+    public string DisplayName => !string.IsNullOrWhiteSpace(Name) ? Name : name;
+
+    protected virtual ItemDangerLevel DefaultDangerLevel => ItemDangerLevel.Safe;
+    protected virtual float DefaultScanWeight => 1f;
+
+    protected virtual void Reset()
+    {
+        dangerLevel = DefaultDangerLevel;
+        scanWeight = DefaultScanWeight;
+    }
 
     public float attackSpeed = 1f;
     public float damage = 10f;

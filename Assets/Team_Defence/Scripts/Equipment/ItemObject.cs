@@ -16,6 +16,8 @@ public class ItemObject : MonoBehaviour
     public Transform FirePoint => firePoint != null ? firePoint : transform;
 
     public EquipmentCategory ItemCategory => equipmentAsset != null ? equipmentAsset.Category : EquipmentCategory.None;
+    public ItemDangerLevel DangerLevel => equipmentAsset != null ? equipmentAsset.DangerLevel : ItemDangerLevel.Safe;
+    public float ScanWeight => equipmentAsset != null ? equipmentAsset.ScanWeight : 1f;
 
     private Rigidbody itemRigidbody;
     private Collider[] itemColliders;
@@ -149,7 +151,21 @@ public class ItemObject : MonoBehaviour
     /// </summary>
     public void DestroyItem()
     {
-        Destroy(gameObject);
+        SceneItemManager.Instance?.UnregisterWeapon(this);
+
+        if (Application.isPlaying)
+        {
+            Destroy(gameObject);
+        }
+        else
+        {
+            DestroyImmediate(gameObject);
+        }
+    }
+
+    protected virtual void OnDestroy()
+    {
+        SceneItemManager.Instance?.UnregisterWeapon(this);
     }
 
     public bool IsWeapon()

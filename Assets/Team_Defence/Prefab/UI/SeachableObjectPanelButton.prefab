@@ -281,7 +281,7 @@ GameObject:
   m_Component:
   - component: {fileID: 5448363606798990752}
   m_Layer: 0
-  m_Name: ItemPanelButton
+  m_Name: SeachableObjectPanelButton
   m_TagString: Untagged
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0

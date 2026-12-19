@@ -41,7 +41,7 @@
 
 ### 3. 装备、容器、标记与描边
 
-* **装备与容器（`Equipment/`、`Item/SearchableObject/`）**：`ItemObject` + `ScriptableEquipmentBase` 派生枪械（射线检测 + 恐慌广播）、近战与炸弹（`TimedBomb`/`Grenade` 范围伤害 + 恐慌）；`SearchableObject` 支持 `SearchableHeightType`（`Low` / `Standing` / `AutoByHeight`）区分蹲/站交互姿态，提供碰撞体表面最近点寻路与边缘范围判定以适配大型容器，并在可用武器查询中排除 `IsPlanted == true` 的已启动炸弹；`SceneItemManager` 提供加权容器预约（`TryReserveWeightedSearchableObjectWithWeapon`）、排他放置预约（`TryReserveRandomSearchableObjectForPlacement` 支持 `excludedSearchable` 优先避开源容器且支持空容器），并在 `NPCBase.Die` 时调用 `ReleaseAllReservations` 释放预约。
+* **装备与容器（`Equipment/`、`Item/SearchableObject/`）**：`ItemObject` + `ScriptableEquipmentBase` 派生枪械（射线检测 + 恐慌广播）、近战与炸弹（`TimedBomb`/`Grenade` 范围伤害 + 恐慌），携带 `DangerLevel`（`Safe` / `Suspicious` / `Dangerous`）、`ScanWeight`（默认炸弹 `3f` / 枪械 `2f` / 近战 `1.5f` / 普通 `1f`）、`Icon` 与 `DisplayName`；`SearchableObject` 支持 `SearchableHeightType`（`Low` / `Standing` / `AutoByHeight`）区分蹲/站交互姿态、提供碰撞体表面最近点寻路与边缘范围判定、在可用武器查询中排除 `IsPlanted == true` 的已启动炸弹、提供 `DeleteItem` 安全取消引爆并销毁物品，并维护扫描状态（`IsScanned`、`SetScanned()`、`ResetScanned()`、`OnStateChanged`，默认 `autoResetScannedState = true`、`scanResetDelaySeconds = 45f` 自动过期，打开 `ContainerContentsPanel` 期间暂停倒计时并在重扫时刷新计时）；`SceneItemManager` 提供加权容器预约（`TryReserveWeightedSearchableObjectWithWeapon`）、排他放置预约（`TryReserveRandomSearchableObjectForPlacement` 支持 `excludedSearchable` 优先避开源容器且支持空容器），并在 `NPCBase.Die` 时调用 `ReleaseAllReservations` 释放预约。
 * **逮捕与标记（`Combat/`、`SuspectMark/`）**：`NPCJudgmentManager` 处理泰瑟枪命中仲裁（`SuspectArrested` / `VictoryConditionMet` / `InnocentHit`；`ResolveHit` 处标注当前抓捕即胜利仅作测试用，正式玩法改为倒计时结束后结算）；`SuspectMarkInteractor` 基于 XRI 射线长按充能，在 `SuspectMarkManager` 管理上限 5 个、30 秒自动过期的头顶标记。
 * **URP VR 描边（`OutlineEffect/`、`XRHoverOutlineProxy`）**：`OutlineRendererFeature` + `OutlineRenderPass` 同时实现 RenderGraph 与非 RenderGraph 路径，通过 `depthSlice = -1` 适配 VR Single-Pass Instanced。`OutlineRenderPass` 直接绘制 `OutlineObjects` 内的全部 `Renderer`（不检查 `activeInHierarchy`），动态切换部件时需脱离层级并销毁隐藏叶子网格。
 
@@ -64,7 +64,17 @@
   * **策略配置层（SO，只读无状态）**：`PlayerWeaponDataBase`（冷却、射程、`SinglePress`/`HoldContinuous` 扳机模式、短程瞄准线、充能指示灯配色、开火/冷却空响/就绪音效）→ `RaycastPlayerWeaponSO`（无 GC `RaycastNonAlloc` 检测与自身碰撞体过滤）→ `TaserWeaponSO`（资产 `SOAssetData/PlayerWeapons/TaserGun.asset`：默认 `3s` 冷却、`15m` 射程、`3m` 瞄准线、多段抖动电弧；命中后仅调用 `NPCJudgmentManager.Instance.ReportTaserHit(npc, context.OwnerClientId)`）。
   * **实例状态层（纯 C# Context）**：`PlayerWeaponContext` + `WeaponCooldownTracker` 为每把武器维护独立冷却进度、`RaycastHit[]` 缓冲、自身 `Collider` 过滤列表及 `AudioPitchRandomizer` 缓存。
   * **交互与网络载体层**：`NetworkPlayerInteractable` 继承 `VRMPAssets` 的 `NetworkPhysicsInteractable`，在 `!IsSpawned` 单机状态下跳过底座 RPC 避免空引用，联机 Spawn 后复用所有权锁；`PlayerWeaponController`（`NetworkBehaviour`）驱动 `XRGrabInteractable` 输入、`AimLaser`、`ArcEffect`、`ChargeIndicator` `MaterialPropertyBlock` 变色及 `[Rpc(SendTo.NotMe)]` 远端视觉同步（不注册 `SceneItemManager`，防止 NPC 拾取）。
-* **预制体与音频（`Prefab/TeserGun.prefab`、`Audio/`）**：`TeserGun.prefab` 已替换为 `Collision` 双 `BoxCollider`、配齐 `Attach`/`FirePoint`（对齐模型 `-X` 枪口朝向）并放置于 `Defence.unity`；`Audio/AudioPitchRandomizer.cs` 为 `AudioSource` 提供单次播放随机音高波动（默认 `0.94 ~ 1.06`），`Audio/TeserGun/` 存放泰瑟枪开火、冷却空响与充能就绪音效。
+* **预制体与音频（`Prefab/PlayerItem/TeserGun.prefab`、`Audio/`）**：`TeserGun.prefab` 已移至 `Prefab/PlayerItem/`，配置 `Collision` 双 `BoxCollider`、对齐 `-X` 枪口的 `Attach`/`FirePoint` 并放置于 `Defence.unity`；`Audio/AudioPitchRandomizer.cs` 为 `AudioSource` 提供单次播放随机音高波动（默认 `0.94 ~ 1.06`），`Audio/TeserGun/` 存放泰瑟枪开火、冷却空响与充能就绪音效。
+
+### 6. 手持探测器与容器内容物 UI（`Explorer/`、`SearchableObjectUI/`）
+
+* **手持探测器（`Explorer/`、`Prefab/PlayerItem/Explorer/Explorer.prefab`、`ExplorerModel.prefab`）**：
+  * `ExplorerController`（替换旧 `TagDetector`）：长按扳机充能扫描（默认 `holdToScanSeconds = 0.8f`，防误触并伴随青色闪烁与音效），每次扫描消耗 `scanBatteryCost`（默认 `1` 格，重复扫描同样耗电），直接控制 `indicatorMaterial` 的 `_EmissionColor`（绿 `Safe` / 黄 `Mixed` / 红 `Dangerous` / 灭 `None`）并在 `resultDisplaySeconds` 后自动熄灭；预制体 `XRGrabInteractable` 采用 `VelocityTracking` 与 `Rigidbody`（`Interpolate` + `ContinuousDynamic`）保留手持物理碰撞。
+  * `ScanDangerEvaluator` + `ScanEvaluationThresholds`：支持旋转定向 `BoxCollider` 重叠扫描范围，过滤自身碰撞体并按容器/NPC/散落物品汇总 `SafeWeight` / `SuspiciousWeight` / `DangerousWeight`，以 `dangerRatio = (DangerousWeight + SuspiciousWeight * 0.5f) / totalWeight` 对照 `mixedDangerThreshold`（默认 `0.2f`）与 `dangerousRatioThreshold`（默认 `0.6f`）判定结果，并同步标记命中的 `SearchableObject` 为 `SetScanned()`。
+  * `DetectorBatteryTracker` + `DetectorBatteryViewBase`：纯 C# 电池状态与按 `rechargePercentPerSecond` 自动回充追踪；`DetectorBatteryGaugeView` 驱动 `ExplorerModel` 内的 Filled 电量条、百分比文字与低电量变色，`DetectorBatteryUIView` 兼容分段 UI 显示。
+* **容器搜索触发与内容物面板（`ContainerSearchTrigger`、`SearchableObjectUI/`）**：
+  * `ContainerSearchTrigger`（替换旧 `SearchableObjectBagDetector`）：按玩家距离切换搜索按钮显隐与面板定位（UI 朝向交由底座 `Billboard` 组件处理），点击通过 `ContainerContentsPanel.GetOrFindInstance()` 单例打开，无需每个容器单独绑定场景面板引用。
+  * `ContainerContentsPanel` + `ContainerItemRowUI`（替换旧 `SearchableObjectPanelController` / `ItemRowPanelController`）：场景单例面板，自带标题、滚动列表与右上角关闭按钮，并订阅 `SearchableObject.OnStateChanged` 自动刷新；未扫描时行内显示 `???` 与 `unknownIcon`，已扫描后显示物品 `DisplayName` 与 `Icon`，两种状态下回收按钮（`collectButton`）均保持可用并调用 `SearchableObject.DeleteItem` 销毁物品。
 
 ---
 
@@ -82,4 +92,4 @@
 
 ---
 
-*v1.2.2 — 2026-12-13*
+*v1.2.2 — 2026-12-19*

@@ -14,6 +14,9 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::Grenade
   Category: 3
   Name: Grenade
+  dangerLevel: 2
+  scanWeight: 6
+  icon: {fileID: 21300000, guid: 283e38571b35b66488cdb31b76b74649, type: 3}
   attackSpeed: 1
   damage: 100
   attackDistance: 0
@@ -29,4 +32,6 @@ MonoBehaviour:
     m_Bits: 4294967295
   explosionEffectPrefab: {fileID: 1025285306637258, guid: d8f0099df63275647a8bcf646df1ca00,
     type: 3}
+  explosionEffectLifetime: 3
   canDamageUser: 0
+  panicRadius: 20
