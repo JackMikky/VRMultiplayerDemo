@@ -3,6 +3,10 @@ using TMPro;
 using UnityEngine;
 using UnityEngine.UI;
 
+/// <summary>
+/// Prefab-driven mission result screen displaying win/lose outcome, rank meter,
+/// category point breakdowns, and post-round scene navigation controls.
+/// </summary>
 public sealed class MissionResultView : MonoBehaviour
 {
     [Header("Visibility & Overlay")]
@@ -40,8 +44,12 @@ public sealed class MissionResultView : MonoBehaviour
     [SerializeField] private Button lobbyButton;
     [SerializeField] private Button restartButton;
 
+    /// <summary>
+    /// True while the result panel content is currently visible to the player.
+    /// </summary>
     public bool IsVisible => TargetRoot.activeInHierarchy;
 
+    // Toggle contentRoot rather than the Canvas root when assigned so the Canvas component stays reachable.
     private GameObject TargetRoot => contentRoot != null ? contentRoot : gameObject;
 
     private void Awake()
@@ -61,6 +69,9 @@ public sealed class MissionResultView : MonoBehaviour
         if (IsVisible) RefreshNavigationInteractable();
     }
 
+    /// <summary>
+    /// Populates all result fields from <paramref name="score"/> and reveals the panel for the given outcome.
+    /// </summary>
     public void Show(StageScore score, bool won)
     {
         if (score == null) throw new ArgumentNullException(nameof(score));
@@ -72,6 +83,9 @@ public sealed class MissionResultView : MonoBehaviour
         RefreshNavigationInteractable();
     }
 
+    /// <summary>
+    /// Hides the result panel content.
+    /// </summary>
     public void Hide()
     {
         TargetRoot.SetActive(false);
@@ -118,6 +132,7 @@ public sealed class MissionResultView : MonoBehaviour
 
     private void RefreshNavigationInteractable()
     {
+        // Only the host (or offline player) may trigger scene transitions while no transition is in flight.
         GameManager game = GameManager.Instance;
         bool canNavigate = game != null && game.CanUseResultNavigation;
         if (lobbyButton != null) lobbyButton.interactable = canNavigate;

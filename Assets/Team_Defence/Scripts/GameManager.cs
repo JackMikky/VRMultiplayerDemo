@@ -5,6 +5,10 @@ using UnityEngine.Events;
 using UnityEngine.SceneManagement;
 using XRMultiplayer;
 
+/// <summary>
+/// Scene-scoped coordinator for Defence round state, countdown timer,
+/// stage scoring, result UI presentation, and post-round scene transitions.
+/// </summary>
 public class GameManager : MonoBehaviour
 {
     private const string LobbyScene = "Lobby";
@@ -26,8 +30,14 @@ public class GameManager : MonoBehaviour
 
     public bool IsGameRunning { get; private set; } = false;
 
+    /// <summary>
+    /// True when the post-round result screen is currently displayed.
+    /// </summary>
     public bool IsResultScreenVisible => resultUI != null && resultUI.IsVisible;
 
+    /// <summary>
+    /// True when result navigation buttons may trigger a scene change (offline or host, with no pending load).
+    /// </summary>
     public bool CanUseResultNavigation
     {
         get
@@ -85,6 +95,9 @@ public class GameManager : MonoBehaviour
         }
     }
 
+    /// <summary>
+    /// Starts or restarts a round, resetting score and timer.
+    /// </summary>
     public void StartGame()
     {
         if (gameStartUI != null)
@@ -123,6 +136,9 @@ public class GameManager : MonoBehaviour
         if (IsGameRunning) score.Deduct(points);
     }
 
+    /// <summary>
+    /// Ends the round as a loss, resets score, and shows the result screen.
+    /// </summary>
     public void EndGame()
     {
         if (!TryFinishRound()) return;
@@ -131,6 +147,9 @@ public class GameManager : MonoBehaviour
         onGameEnd?.Invoke();
     }
 
+    /// <summary>
+    /// Ends the round as a victory, awards VIP safety bonus, and shows the result screen.
+    /// </summary>
     public void PlayerWin()
     {
         if (!TryFinishRound()) return;
@@ -148,8 +167,14 @@ public class GameManager : MonoBehaviour
         return true;
     }
 
+    /// <summary>
+    /// Transitions back to the Lobby scene from the result screen.
+    /// </summary>
     public void ReturnToLobby() => ChangeResultScene(LobbyScene);
 
+    /// <summary>
+    /// Reloads the active Defence scene from the result screen.
+    /// </summary>
     public void RestartDefence() => ChangeResultScene(gameObject.scene.name);
 
     private void ChangeResultScene(string sceneName)

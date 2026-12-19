@@ -2,6 +2,10 @@ using System;
 using TMPro;
 using UnityEngine;
 
+/// <summary>
+/// World-space VR HUD that displays remaining round time and live score,
+/// and keeps either the HUD or the result canvas aligned to the player's stereo view.
+/// </summary>
 [DefaultExecutionOrder(100)]
 [RequireComponent(typeof(Canvas))]
 public sealed class DefenceHUD : MonoBehaviour
@@ -55,6 +59,7 @@ public sealed class DefenceHUD : MonoBehaviour
         {
             int seconds = (int)Math.Ceiling(game.RemainingTimeSeconds);
             double score = game.StageScore;
+            // Cache displayed values to avoid rebuilding the TMP text mesh every frame.
             if (seconds != displayedSeconds || score != displayedScore)
             {
                 statusText.text = $"Time: {seconds / 60:00}:{seconds % 60:00}\nScore: {score:0.##}";
@@ -95,6 +100,7 @@ public sealed class DefenceHUD : MonoBehaviour
         float scale = (topRight.y - bottomLeft.y) / 1080f;
         if (showResult)
         {
+            // Clamp result scale so the wider 660px panel fits comfortably inside narrow stereo FOVs.
             float width = ((RectTransform)target).rect.width;
             scale = Mathf.Min(scale, (topRight.x - bottomLeft.x) / (width * 1.15f));
         }
