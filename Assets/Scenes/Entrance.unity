@@ -13904,7 +13904,7 @@ GameObject:
   m_IsActive: 1
 --- !u!114 &1348296106
 MonoBehaviour:
-  m_ObjectHideFlags: 19
+  m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
@@ -15904,7 +15904,7 @@ GameObject:
   m_IsActive: 1
 --- !u!114 &1587353399
 MonoBehaviour:
-  m_ObjectHideFlags: 19
+  m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
@@ -19573,7 +19573,7 @@ PrefabInstance:
     - target: {fileID: 3315207118686978343, guid: 18ddb545287c546e19cc77dc9fbb2189,
         type: 3}
       propertyPath: deviceTestMode
-      value: 1
+      value: 0
       objectReference: {fileID: 0}
     - target: {fileID: 6598815579406187027, guid: 18ddb545287c546e19cc77dc9fbb2189,
         type: 3}

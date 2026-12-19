@@ -19,6 +19,9 @@ public abstract class BombEquipmentBase : ScriptableEquipmentBase
     public float ExplosionRadius => explosionRadius;
     public float PanicRadius => panicRadius;
 
+    protected override ItemDangerLevel DefaultDangerLevel => ItemDangerLevel.Dangerous;
+    protected override float DefaultScanWeight => 3f;
+
     private void OnValidate()
     {
         Category = EquipmentCategory.Bomb;

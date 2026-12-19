@@ -36,6 +36,26 @@ public class SearchableObject : MonoBehaviour
     [SerializeField] private bool allowDuplicateWeaponPrefabs;
     [SerializeField] private bool limitOneWeaponPerCategory;
 
+    [Header("Scan State")]
+    [SerializeField] private bool autoResetScannedState = true;
+    [SerializeField, Min(0f)] private float scanResetDelaySeconds = 45f;
+
+    // Tracks whether this container has been revealed by an explorer scan.
+    private bool isScanned = false;
+    private float scanResetRemainingSeconds;
+    public bool IsScanned => isScanned;
+
+    /// <summary>
+    /// Remaining seconds before a scanned container reverts to unscanned (0 when unscanned or auto-reset is disabled).
+    /// </summary>
+    public float ScanResetRemainingSeconds => isScanned && autoResetScannedState && scanResetDelaySeconds > 0f
+        ? scanResetRemainingSeconds
+        : 0f;
+
+    /// <summary>
+    /// Raised when items change or the scanned state toggles so open UI panels can refresh automatically.
+    /// </summary>
+    public event System.Action<SearchableObject> OnStateChanged;
     private Collider[] containerColliders;
     private SearchableHeightType resolvedAutoHeightType = SearchableHeightType.Low;
 
@@ -43,6 +63,7 @@ public class SearchableObject : MonoBehaviour
     public SearchableHeightType ResolvedHeightType => heightType == SearchableHeightType.AutoByHeight ? resolvedAutoHeightType : heightType;
     public bool UsesStandingPose => ResolvedHeightType == SearchableHeightType.Standing;
     public int InteractionPoseIndex => UsesStandingPose ? 1 : 0;
+
 
     private void Awake()
     {
@@ -92,6 +113,11 @@ public class SearchableObject : MonoBehaviour
         SceneItemManager.Instance?.RegisterSearchableObject(this);
     }
 
+    private void Update()
+    {
+        TickScanReset(Time.deltaTime);
+    }
+
     private void OnDestroy()
     {
         SceneItemManager.Instance?.UnregisterSearchableObject(this);
@@ -134,15 +160,44 @@ public class SearchableObject : MonoBehaviour
             item.transform.localRotation = Quaternion.identity;
 
             searchableItems.Add(item);
+            OnStateChanged?.Invoke(this);
         }
     }
 
     public void RemoveItem(ItemObject item)
     {
-        if (searchableItems != null && item != null && searchableItems.Contains(item))
+        if (searchableItems != null && item != null && searchableItems.Remove(item))
         {
-            searchableItems.Remove(item);
+            OnStateChanged?.Invoke(this);
         }
+    }
+
+    /// <summary>
+    /// Removes an item from this SearchableObject (cancelling its fuse if planted) and destroys it from the scene.
+    /// </summary>
+    /// <param name="item">The contained item to remove and destroy.</param>
+    public void DeleteItem(ItemObject item)
+    {
+        if (item == null)
+        {
+            return;
+        }
+
+        if (item is BombItemObject bombItem && bombItem.IsPlanted)
+        {
+            bombItem.CancelFuse();
+        }
+
+        RemoveItem(item);
+        item.DestroyItem();
+    }
+
+    /// <summary>
+    /// Returns a read-only view of the stored items without removing them from the container.
+    /// </summary>
+    public IReadOnlyList<ItemObject> RefernceItems()
+    {
+        return searchableItems;
     }
 
     public bool HasWeaponItems()
@@ -174,6 +229,10 @@ public class SearchableObject : MonoBehaviour
         }
         var items = searchableItems;
         searchableItems = new List<ItemObject>();
+        if (items.Count > 0)
+        {
+            OnStateChanged?.Invoke(this);
+        }
         return items;
     }
 
@@ -302,6 +361,69 @@ public class SearchableObject : MonoBehaviour
         }
 
         return !generatedWeaponPrefabs.Contains(prefab);
+    }
+
+    /// <summary>
+    /// Marks the container as scanned and starts or refreshes the auto-reset countdown.
+    /// </summary>
+    public void SetScanned()
+    {
+        // Always refresh the countdown on rescan, even if already scanned.
+        scanResetRemainingSeconds = autoResetScannedState && scanResetDelaySeconds > 0f
+            ? scanResetDelaySeconds
+            : 0f;
+
+        if (!isScanned)
+        {
+            isScanned = true;
+            OnStateChanged?.Invoke(this);
+        }
+    }
+
+    /// <summary>
+    /// Resets the container back to the unscanned state and notifies subscribed UI panels.
+    /// </summary>
+    public void ResetScanned()
+    {
+        scanResetRemainingSeconds = 0f;
+
+        if (isScanned)
+        {
+            isScanned = false;
+            OnStateChanged?.Invoke(this);
+        }
+    }
+
+    /// <summary>
+    /// Advances the auto-reset timer; pauses while the player is inspecting this container's UI panel.
+    /// </summary>
+    public void TickScanReset(float deltaTime)
+    {
+        if (!isScanned || !autoResetScannedState || scanResetDelaySeconds <= 0f || deltaTime <= 0f)
+        {
+            return;
+        }
+
+        // Pause expiration so items do not snap back to "???" while the player is reading them.
+        if (IsContentsPanelCurrentlyOpen())
+        {
+            return;
+        }
+
+        scanResetRemainingSeconds -= deltaTime;
+        if (scanResetRemainingSeconds <= 0f)
+        {
+            ResetScanned();
+        }
+    }
+
+    /// <summary>
+    /// Returns true if the scene singleton contents panel is actively showing this container.
+    /// </summary>
+    private bool IsContentsPanelCurrentlyOpen()
+    {
+        ContainerContentsPanel panel = ContainerContentsPanel.Instance;
+        return panel != null && panel.IsShowing(this);
     }
 
     public Vector3 GetClosestInteractionPoint(Vector3 fromPosition)

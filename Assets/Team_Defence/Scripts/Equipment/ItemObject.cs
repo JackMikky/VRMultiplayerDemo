@@ -16,6 +16,8 @@ public class ItemObject : MonoBehaviour
     public Transform FirePoint => firePoint != null ? firePoint : transform;
 
     public EquipmentCategory ItemCategory => equipmentAsset != null ? equipmentAsset.Category : EquipmentCategory.None;
+    public ItemDangerLevel DangerLevel => equipmentAsset != null ? equipmentAsset.DangerLevel : ItemDangerLevel.Safe;
+    public float ScanWeight => equipmentAsset != null ? equipmentAsset.ScanWeight : 1f;
 
     private Rigidbody itemRigidbody;
     private Collider[] itemColliders;
@@ -141,6 +143,29 @@ public class ItemObject : MonoBehaviour
         {
             Debug.LogWarning($"[ItemObject]{gameObject.name} does not have any Equipment assets attached!");
         }
+    }
+
+    /// <summary>
+    /// アイテムをシーン上から削除する
+    /// SearchableObjectなどの管理クラスから呼び出されることを想定
+    /// </summary>
+    public void DestroyItem()
+    {
+        SceneItemManager.Instance?.UnregisterWeapon(this);
+
+        if (Application.isPlaying)
+        {
+            Destroy(gameObject);
+        }
+        else
+        {
+            DestroyImmediate(gameObject);
+        }
+    }
+
+    protected virtual void OnDestroy()
+    {
+        SceneItemManager.Instance?.UnregisterWeapon(this);
     }
 
     public bool IsWeapon()
