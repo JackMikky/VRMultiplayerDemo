@@ -22,6 +22,9 @@ public class ContainerContentsPanel : MonoBehaviour
 
     public SearchableObject CurrentTarget => currentSearchableObject;
 
+    /// <summary>
+    /// Returns the active singleton, or locates an initially inactive instance in the scene on first use.
+    /// </summary>
     public static ContainerContentsPanel GetOrFindInstance()
     {
         if (Instance != null)
@@ -76,6 +79,9 @@ public class ContainerContentsPanel : MonoBehaviour
         return gameObject.activeSelf && target != null && currentSearchableObject == target;
     }
 
+    /// <summary>
+    /// Opens the panel for <paramref name="searchableObject"/> and subscribes to state changes (scans/item edits).
+    /// </summary>
     public void Show(SearchableObject searchableObject)
     {
         if (searchableObject == null)
@@ -140,6 +146,7 @@ public class ContainerContentsPanel : MonoBehaviour
 
         if (content is RectTransform contentRect)
         {
+            // Rebuild layout immediately so newly instantiated rows appear with valid heights in VR World Space UI.
             LayoutRebuilder.ForceRebuildLayoutImmediate(contentRect);
         }
     }
@@ -194,6 +201,7 @@ public class ContainerContentsPanel : MonoBehaviour
             return;
         }
 
+        // Remove any placeholder rows left inside the prefab during Editor authoring.
         for (int i = content.childCount - 1; i >= 0; i--)
         {
             GameObject child = content.GetChild(i).gameObject;

@@ -40,13 +40,21 @@ public class SearchableObject : MonoBehaviour
     [SerializeField] private bool autoResetScannedState = true;
     [SerializeField, Min(0f)] private float scanResetDelaySeconds = 45f;
 
-    //探査機で未調査・調査済みの状態を持つ変数
+    // Tracks whether this container has been revealed by an explorer scan.
     private bool isScanned = false;
     private float scanResetRemainingSeconds;
     public bool IsScanned => isScanned;
+
+    /// <summary>
+    /// Remaining seconds before a scanned container reverts to unscanned (0 when unscanned or auto-reset is disabled).
+    /// </summary>
     public float ScanResetRemainingSeconds => isScanned && autoResetScannedState && scanResetDelaySeconds > 0f
         ? scanResetRemainingSeconds
         : 0f;
+
+    /// <summary>
+    /// Raised when items change or the scanned state toggles so open UI panels can refresh automatically.
+    /// </summary>
     public event System.Action<SearchableObject> OnStateChanged;
     private Collider[] containerColliders;
     private SearchableHeightType resolvedAutoHeightType = SearchableHeightType.Low;
@@ -165,10 +173,9 @@ public class SearchableObject : MonoBehaviour
     }
 
     /// <summary>
-    /// アイテムをSearchableObjectから削除し、
-    /// シーン上からも破棄する
+    /// Removes an item from this SearchableObject (cancelling its fuse if planted) and destroys it from the scene.
     /// </summary>
-    /// <param name="item"></param>
+    /// <param name="item">The contained item to remove and destroy.</param>
     public void DeleteItem(ItemObject item)
     {
         if (item == null)
@@ -186,9 +193,8 @@ public class SearchableObject : MonoBehaviour
     }
 
     /// <summary>
-    /// 格納されているアイテムのリストを"取り出さずに"取得する。
+    /// Returns a read-only view of the stored items without removing them from the container.
     /// </summary>
-    /// <returns></returns>
     public IReadOnlyList<ItemObject> RefernceItems()
     {
         return searchableItems;
@@ -358,10 +364,11 @@ public class SearchableObject : MonoBehaviour
     }
 
     /// <summary>
-    /// このSearchableObjectはスキャン済みであると記録するためのメソッド
+    /// Marks the container as scanned and starts or refreshes the auto-reset countdown.
     /// </summary>
     public void SetScanned()
     {
+        // Always refresh the countdown on rescan, even if already scanned.
         scanResetRemainingSeconds = autoResetScannedState && scanResetDelaySeconds > 0f
             ? scanResetDelaySeconds
             : 0f;
@@ -374,7 +381,7 @@ public class SearchableObject : MonoBehaviour
     }
 
     /// <summary>
-    /// Resets the container back to the unscanned state.
+    /// Resets the container back to the unscanned state and notifies subscribed UI panels.
     /// </summary>
     public void ResetScanned()
     {
@@ -387,6 +394,9 @@ public class SearchableObject : MonoBehaviour
         }
     }
 
+    /// <summary>
+    /// Advances the auto-reset timer; pauses while the player is inspecting this container's UI panel.
+    /// </summary>
     public void TickScanReset(float deltaTime)
     {
         if (!isScanned || !autoResetScannedState || scanResetDelaySeconds <= 0f || deltaTime <= 0f)
@@ -394,6 +404,7 @@ public class SearchableObject : MonoBehaviour
             return;
         }
 
+        // Pause expiration so items do not snap back to "???" while the player is reading them.
         if (IsContentsPanelCurrentlyOpen())
         {
             return;
@@ -406,6 +417,9 @@ public class SearchableObject : MonoBehaviour
         }
     }
 
+    /// <summary>
+    /// Returns true if the scene singleton contents panel is actively showing this container.
+    /// </summary>
     private bool IsContentsPanelCurrentlyOpen()
     {
         ContainerContentsPanel panel = ContainerContentsPanel.Instance;

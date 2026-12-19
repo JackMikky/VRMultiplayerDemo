@@ -16,6 +16,9 @@ public class DetectorBatteryUIView : DetectorBatteryViewBase
     [SerializeField] private Color rechargingColor = new Color(1f, 0.8f, 0.2f, 1f);
     [SerializeField] private float rechargeBlinkFrequency = 4f;
 
+    /// <summary>
+    /// Updates each discrete segment image color based on available cells and active recharge blink.
+    /// </summary>
     public override void UpdateBattery(int currentCells, int maxCells, float rechargeProgress, bool isDepleted)
     {
         if (batterySegments == null || batterySegments.Length == 0)
@@ -23,6 +26,7 @@ public class DetectorBatteryUIView : DetectorBatteryViewBase
             return;
         }
 
+        // Sine wave drives the blink on whichever cell is currently recharging.
         float blinkWave = 0.5f + 0.5f * Mathf.Sin(Time.unscaledTime * rechargeBlinkFrequency * Mathf.PI * 2f);
 
         for (int i = 0; i < batterySegments.Length; i++)
@@ -39,6 +43,7 @@ public class DetectorBatteryUIView : DetectorBatteryViewBase
             }
             else if (i == currentCells && currentCells < maxCells && rechargeProgress > 0f)
             {
+                // Highlight the next cell slot while partial recovery is in progress.
                 segment.color = Color.Lerp(emptyColor, rechargingColor, 0.25f + 0.75f * blinkWave);
             }
             else

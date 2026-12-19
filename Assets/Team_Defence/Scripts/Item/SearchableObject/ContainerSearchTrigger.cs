@@ -70,6 +70,7 @@ public class ContainerSearchTrigger : MonoBehaviour
                 showPanelButtonRoot.SetActive(false);
             }
 
+            // Close the shared contents panel only if this container currently owns it.
             ContainerContentsPanel panel = ContainerContentsPanel.Instance;
             if (panel != null && panel.IsShowing(searchableObject))
             {
@@ -80,6 +81,9 @@ public class ContainerSearchTrigger : MonoBehaviour
         }
     }
 
+    /// <summary>
+    /// Wired to the proximity prompt button's onClick event; opens or closes the shared panel for this container.
+    /// </summary>
     public void TogglePanel()
     {
         ContainerContentsPanel panel = ContainerContentsPanel.GetOrFindInstance();
@@ -106,6 +110,9 @@ public class ContainerSearchTrigger : MonoBehaviour
         panel.transform.position = targetPos;
     }
 
+    /// <summary>
+    /// Places the prompt button horizontally between the container and the player camera so it stays reachable.
+    /// </summary>
     private void UpdateButtonPosition(Vector3 cameraPosition)
     {
         if (showPanelButtonRoot == null)

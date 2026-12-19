@@ -33,6 +33,9 @@ public class DetectorBatteryGaugeView : DetectorBatteryViewBase
     [SerializeField] private bool tintTextOnLowBattery = true;
     [SerializeField] private Color healthyTextColor = Color.white;
 
+    /// <summary>
+    /// Updates the filled bar amount, percentage label, and warning tint colors.
+    /// </summary>
     public override void UpdateBattery(int currentCells, int maxCells, float rechargeProgress, bool isDepleted)
     {
         float ratio = ResolveDisplayRatio(currentCells, maxCells, rechargeProgress);
@@ -43,6 +46,7 @@ public class DetectorBatteryGaugeView : DetectorBatteryViewBase
         }
 
         Color gaugeColor = ResolveColor(ratio, isDepleted);
+        // Allow tinting a masked child graphic independently while keeping fillImage as the Filled mask.
         Image colorImage = colorTargetImage != null ? colorTargetImage : fillImage;
         if (colorImage != null)
         {
@@ -60,6 +64,9 @@ public class DetectorBatteryGaugeView : DetectorBatteryViewBase
         }
     }
 
+    /// <summary>
+    /// Converts discrete cells (plus optional smooth recovery remainder) into a [0..1] display ratio.
+    /// </summary>
     private float ResolveDisplayRatio(int currentCells, int maxCells, float rechargeProgress)
     {
         if (maxCells <= 0)

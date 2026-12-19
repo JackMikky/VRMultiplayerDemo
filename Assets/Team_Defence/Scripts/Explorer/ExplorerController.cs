@@ -140,6 +140,7 @@ public class ExplorerController : MonoBehaviour
             battery.OnBatteryChanged -= HandleBatteryChanged;
         }
 
+        // Restore the shared material's initial Emission color so Play Mode changes do not dirty the project asset.
         if (hasSavedInitialEmission && indicatorMaterial != null)
         {
             indicatorMaterial.SetColor(EmissionColorProperty, initialMaterialEmission);
@@ -153,6 +154,7 @@ public class ExplorerController : MonoBehaviour
 
     /// <summary>
     /// Advances battery auto-recovery, trigger hold progress, and result lamp timeout.
+    /// Exposed publicly so EditMode tests can step time deterministically without waiting on Update().
     /// </summary>
     public void TickController(float deltaTime)
     {
@@ -191,6 +193,9 @@ public class ExplorerController : MonoBehaviour
         }
     }
 
+    /// <summary>
+    /// Begins trigger-hold charging if enough battery remains; prevents accidental single-frame taps.
+    /// </summary>
     public void BeginTriggerHold()
     {
         EnsureInitialized();
@@ -210,6 +215,9 @@ public class ExplorerController : MonoBehaviour
         UpdateChargingBlinkVisual();
     }
 
+    /// <summary>
+    /// Ends trigger-hold input; turns off the charging lamp if the hold was released before completion.
+    /// </summary>
     public void EndTriggerHold()
     {
         if (!isHoldingTrigger)
@@ -227,6 +235,10 @@ public class ExplorerController : MonoBehaviour
         }
     }
 
+    /// <summary>
+    /// Spends battery cells (even when rescanning already-scanned containers), evaluates targets inside
+    /// <see cref="scanTriggerCollider"/>, and drives lamp Emission plus result audio feedback.
+    /// </summary>
     public ScanDangerResult ExecuteScan()
     {
         EnsureInitialized();
@@ -319,6 +331,7 @@ public class ExplorerController : MonoBehaviour
 
     private void HandleSelectExited(SelectExitEventArgs args)
     {
+        // Only cancel charging if no hand/interactor is still holding the explorer.
         if (grabInteractable != null && grabInteractable.isSelected)
         {
             return;
@@ -341,6 +354,7 @@ public class ExplorerController : MonoBehaviour
 
     private void HandleBatteryChanged(int currentCells, int maxCells, float rechargeProgress)
     {
+        // Play recovery cue only on the 0 -> >0 cell transition so continuous recharge stays quiet.
         if (previousBatteryCells <= 0 && currentCells > 0)
         {
             PlayOneShotSafe(batteryRecoveredClip);
@@ -379,6 +393,10 @@ public class ExplorerController : MonoBehaviour
         return GetComponent<Collider>();
     }
 
+    /// <summary>
+    /// Queries physics colliders matching the shape and world rotation of <see cref="scanTriggerCollider"/>.
+    /// Using shape-exact Overlap calls handles rotated BoxColliders accurately instead of axis-aligned Bounds.
+    /// </summary>
     private Collider[] OverlapScanArea()
     {
         if (scanTriggerCollider == null)
@@ -540,6 +558,7 @@ public class ExplorerController : MonoBehaviour
     {
         if (audioSource != null && clip != null)
         {
+            // Stop any lingering charging loop/clip so result feedback is heard cleanly.
             if (audioSource.isPlaying)
             {
                 audioSource.Stop();

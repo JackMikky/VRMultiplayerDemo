@@ -20,6 +20,11 @@ public class ContainerItemRowUI : MonoBehaviour
     private ItemObject itemObject;
     private SearchableObject searchableObject;
 
+    /// <summary>
+    /// Populates the row for an item in <paramref name="searchable"/>.
+    /// Shows ??? and <see cref="unknownIcon"/> while unscanned, or name/icon once scanned,
+    /// while keeping <see cref="collectButton"/> active in both states so players can always remove items.
+    /// </summary>
     public void Setup(ItemObject item, SearchableObject searchable, bool isScanned = true)
     {
         itemObject = item;
@@ -67,6 +72,9 @@ public class ContainerItemRowUI : MonoBehaviour
         Setup(item, searchable, isScanned: false);
     }
 
+    /// <summary>
+    /// Removes the item from its container and destroys it; <see cref="ContainerContentsPanel"/> refreshes via OnStateChanged.
+    /// </summary>
     private void OnCollectClicked()
     {
         if (searchableObject == null || itemObject == null)
