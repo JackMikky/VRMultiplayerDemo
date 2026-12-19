@@ -9,6 +9,7 @@ using UnityEngine.UI;
 public class MissionResultViewTests
 {
     private const string ResultPrefabPath = "Assets/Team_Defence/Prefab/UI/Defence Result Canvas.prefab";
+    private const string HudPrefabPath = "Assets/Team_Defence/Prefab/UI/Defence HUD.prefab";
     private const string NotoJpSdfPath = "Assets/Team_Defence/Font/NotoSansJP SDF.asset";
 
     private readonly List<Object> createdObjects = new List<Object>();
@@ -161,6 +162,25 @@ public class MissionResultViewTests
         Assert.IsNotNull(jpFont, "Missing NotoSansJP SDF font asset.");
         Assert.IsTrue(jpFont.HasCharacter('不', false, false));
         Assert.IsTrue(jpFont.HasCharacter('圧', false, false));
+    }
+
+    [Test]
+    public void DefenceHudPrefab_UsesTmpWithoutAutoSizeOrLegacyText()
+    {
+        GameObject prefab = AssetDatabase.LoadAssetAtPath<GameObject>(HudPrefabPath);
+        Assert.IsNotNull(prefab, "Missing prefab at " + HudPrefabPath);
+
+        DefenceHUD hud = prefab.GetComponent<DefenceHUD>();
+        Assert.IsNotNull(hud, "DefenceHUD missing on Defence HUD prefab.");
+
+        Text[] legacyTexts = prefab.GetComponentsInChildren<Text>(true);
+        Assert.AreEqual(0, legacyTexts.Length, "No legacy UnityEngine.UI.Text should remain in Defence HUD.");
+
+        var so = new SerializedObject(hud);
+        TMP_Text statusText = so.FindProperty("statusText").objectReferenceValue as TMP_Text;
+        Assert.IsNotNull(statusText, "DefenceHUD.statusText must reference a TMP_Text.");
+        Assert.IsNotNull(statusText.font, "DefenceHUD.statusText is missing a TMP_FontAsset.");
+        Assert.IsFalse(statusText.enableAutoSizing, "DefenceHUD.statusText should keep AutoSize disabled for live counter updates.");
     }
 
     private sealed class ViewRefs

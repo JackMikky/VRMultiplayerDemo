@@ -1,12 +1,12 @@
 using System;
+using TMPro;
 using UnityEngine;
-using UnityEngine.UI;
 
 [DefaultExecutionOrder(100)]
 [RequireComponent(typeof(Canvas))]
 public sealed class DefenceHUD : MonoBehaviour
 {
-    [SerializeField] private Text statusText;
+    [SerializeField] private TMP_Text statusText;
     [SerializeField] private Canvas resultCanvas;
     [Tooltip("Defaults to the active MainCamera if left empty.")]
     [SerializeField] private Camera playerCamera;
